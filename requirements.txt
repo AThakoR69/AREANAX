@@ -4,6 +4,7 @@ Werkzeug==3.0.3
 mysql-connector-python==8.3.0
 python-dotenv==1.0.1
 authlib==1.7.2
+google-auth==2.35.0
 pandas==2.2.2
 openpyxl==3.1.2
 Pillow==10.3.0
