@@ -1,0 +1,98 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Squad Registration for {{ tournament.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="glass-panel p-4 p-md-5">
+        <div class="mb-4 text-center">
+          <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary mb-2">OFFICIAL REGISTRATION</span>
+          <h2 class="brand-font text-primary">SQUAD <span class="text-accent">REGISTRATION</span></h2>
+          <p class="text-secondary small">Tournament: <strong class="text-primary">{{ tournament.title }}</strong> ({{ tournament.game }})</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('tournament.register_team', tourney_id=tournament.id) }}" enctype="multipart/form-data">
+          <!-- Section 1: Captain & Team Information -->
+          <h5 class="text-cyan brand-font mb-3 border-bottom border-secondary pb-2"><i class="bi bi-shield-check me-2"></i>1. Team & Captain Details</h5>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Team / Clan Name *</label>
+              <input type="text" name="team_name" class="form-control cyber-input" placeholder="e.g. GodLike Cyber" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Team Logo (Optional)</label>
+              <input type="file" name="team_logo" class="form-control cyber-input" accept="image/*">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Leader / Captain Full Name *</label>
+              <input type="text" name="leader_name" class="form-control cyber-input" value="{{ user.name }}" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Leader Email (For Room ID & Password) *</label>
+              <input type="email" name="leader_email" class="form-control cyber-input" value="{{ user.email }}" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Leader In-Game UID *</label>
+              <input type="text" name="leader_uid" class="form-control cyber-input" value="{{ user.in_game_uid or '' }}" placeholder="e.g. 5129384721" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Contact / WhatsApp Number *</label>
+              <input type="text" name="leader_phone" class="form-control cyber-input" value="{{ user.contact or '' }}" placeholder="+91 9876543210" required>
+            </div>
+          </div>
+
+          <!-- Section 2: Squad Roster (Game-Specific) -->
+          {% set player_count = 5 if tournament.game == 'Valorant' else 4 %}
+          <h5 class="text-secondary brand-font mb-3 border-bottom border-subtle pb-2"><i class="bi bi-people me-2"></i>2. {{ player_count }}-Player Starting Lineup</h5>
+          
+          {% for i in range(1, player_count + 1) %}
+            <div class="p-3 bg-elevated rounded border border-subtle mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-secondary">PLAYER {{ i }} {% if i == 1 %}(CAPTAIN / IGL){% endif %}</span>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-5">
+                  <label class="form-label text-secondary small">In-Game Name (IGN) *</label>
+                  <input type="text" name="player_name[]" class="form-control cyber-input form-control-sm" placeholder="IGN" value="{% if i == 1 %}{{ user.name }}{% endif %}" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label text-secondary small">In-Game UID *</label>
+                  <input type="text" name="player_uid[]" class="form-control cyber-input form-control-sm" placeholder="UID" value="{% if i == 1 %}{{ user.in_game_uid or '' }}{% endif %}" required>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label text-secondary small">Squad Role</label>
+                  <select name="player_role[]" class="form-select cyber-select form-control-sm">
+                    <option value="Leader" {% if i == 1 %}selected{% endif %}>Leader / IGL</option>
+                    <option value="Assaulter" {% if i == 2 %}selected{% endif %}>Assaulter</option>
+                    <option value="Sniper" {% if i == 3 %}selected{% endif %}>Sniper</option>
+                    <option value="Support" {% if i == 4 %}selected{% endif %}>Support</option>
+                    {% if player_count == 5 %}
+                    <option value="Duelist" {% if i == 5 %}selected{% endif %}>Duelist</option>
+                    {% endif %}
+                  </select>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+
+          <div class="alert alert-dark border-secondary small text-muted mt-4">
+            <i class="bi bi-shield-exclamation text-warning me-1"></i> By registering, you agree that your squad will abide by fair-play guidelines. Room ID and password will be sent automatically to <strong>{{ user.email }}</strong> 15 minutes before the match.
+          </div>
+
+          <div class="d-flex gap-3 mt-4">
+            <a href="{{ url_for('tournament.tournament_details', tourney_id=tournament.id) }}" class="btn btn-cyber-outline">Cancel</a>
+            <button type="submit" class="btn btn-cyber-cyan flex-grow-1 py-3">Confirm & Register Squad</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

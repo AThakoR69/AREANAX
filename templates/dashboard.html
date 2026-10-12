@@ -1,0 +1,146 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Player Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <!-- Dashboard Header -->
+  <div class="glass-panel p-4 mb-4 glass-panel-glow-cyan">
+    <div class="row align-items-center">
+      <div class="col-md-8">
+        <span class="badge bg-purple bg-opacity-25 text-purple border border-purple mb-2">PLAYER PORTAL</span>
+        <h2 class="brand-font mb-1 text-white">Welcome back, <span class="text-cyan">{{ user.name }}</span></h2>
+        <p class="text-muted small mb-0">UID: <span class="text-white">{{ user.in_game_uid or 'Not Assigned' }}</span> | Email: {{ user.email }}</p>
+      </div>
+      <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-cyber-cyan btn-sm me-2">
+          <i class="bi bi-plus-circle me-1"></i>Join Tournament
+        </a>
+        <a href="{{ url_for('profile.profile_settings') }}" class="btn btn-cyber-outline btn-sm">
+          <i class="bi bi-gear me-1"></i>Profile Settings
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metric Badges -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="glass-panel stat-card glass-panel-glow-cyan">
+        <div class="stat-number text-cyan">{{ total_tournaments_joined }}</div>
+        <div class="stat-label">Tournaments Enrolled</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="glass-panel stat-card glass-panel-glow-purple">
+        <div class="stat-number text-pink">{{ active_matches }}</div>
+        <div class="stat-label">Active / Live Matches</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="glass-panel stat-card glass-panel-glow-cyan">
+        <div class="stat-number text-yellow">{{ unread_notifs }}</div>
+        <div class="stat-label">Unread Notifications</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Registered Tournaments & Room Credentials -->
+    <div class="col-lg-8">
+      <div class="glass-panel p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4 class="brand-font mb-0"><i class="bi bi-controller text-cyan me-2"></i>My Registered Squads</h4>
+          <span class="text-muted small">Live match credentials update here automatically</span>
+        </div>
+
+        {% if registered_tournaments %}
+          <div class="d-flex flex-column gap-3">
+            {% for t in registered_tournaments %}
+              <div class="glass-panel p-3 border-secondary border-opacity-50">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <h5 class="text-white brand-font mb-1">{{ t.tournament_title }}</h5>
+                    <span class="badge bg-dark border border-secondary text-cyan me-2">{{ t.tournament_game }}</span>
+                    <span class="badge {% if t.tournament_status == 'Ongoing' %}bg-danger{% elif t.tournament_status == 'Upcoming' %}bg-info{% else %}bg-secondary{% endif %}">
+                      {{ t.tournament_status }}
+                    </span>
+                  </div>
+                  <span class="text-purple fw-bold sub-font fs-6">Team: {{ t.team_name }}</span>
+                </div>
+
+                <div class="row g-2 small text-muted my-2">
+                  <div class="col-6">Match Date: <span class="text-white">{{ t.match_date }}</span></div>
+                  <div class="col-6 text-end">Match Time: <span class="text-white">{{ t.match_time }}</span></div>
+                </div>
+
+                <!-- PRE-MATCH ROOM ACCESS CREDENTIALS BOX -->
+                {% if t.room_id %}
+                  <div class="bg-dark p-3 rounded border border-cyan mt-2">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="text-cyan fw-bold sub-font"><i class="bi bi-broadcast me-1 text-pink"></i>MATCH ROOM ACCESS DETAILS</span>
+                      <span class="badge bg-success">ROOM LIVE</span>
+                    </div>
+                    <div class="row g-2 text-center mt-1">
+                      <div class="col-6">
+                        <div class="bg-black p-2 rounded border border-secondary">
+                          <small class="text-muted d-block" style="font-size: 11px;">ROOM ID</small>
+                          <span class="text-cyan fw-bold fs-5 font-monospace">{{ t.room_id }}</span>
+                        </div>
+                      </div>
+                      <div class="col-6">
+                        <div class="bg-black p-2 rounded border border-secondary">
+                          <small class="text-muted d-block" style="font-size: 11px;">PASSWORD</small>
+                          <span class="text-pink fw-bold fs-5 font-monospace">{{ t.room_password }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                {% else %}
+                  <div class="bg-dark p-2 rounded text-center small text-muted border border-secondary border-opacity-25 mt-2">
+                    <i class="bi bi-clock-history me-1"></i> Room ID & Password will be released here 15 mins before match start.
+                  </div>
+                {% endif %}
+
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                  <a href="{{ url_for('tournament.tournament_details', tourney_id=t.tournament_id) }}" class="btn btn-cyber-outline btn-sm">Tournament Info</a>
+                  <a href="{{ url_for('leaderboard.live_leaderboard', tournament_id=t.tournament_id) }}" class="btn btn-cyber-cyan btn-sm"><i class="bi bi-trophy-fill me-1"></i>Live Standings</a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-controller display-4 d-block mb-3 text-secondary"></i>
+            <h5>No Tournament Registrations Yet</h5>
+            <p class="small">Assemble your squad and join your first tournament now.</p>
+            <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-cyber-cyan btn-sm mt-2">Explore Tournaments</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Activity & Notifications Sidebar -->
+    <div class="col-lg-4">
+      <div class="glass-panel p-4 h-100">
+        <h4 class="brand-font mb-4"><i class="bi bi-bell text-warning me-2"></i>Notifications</h4>
+        {% if notifications %}
+          <div class="d-flex flex-column gap-2">
+            {% for n in notifications %}
+              <div class="p-2 rounded bg-dark border border-secondary border-opacity-50 small">
+                <div class="d-flex justify-content-between text-white fw-bold mb-1">
+                  <span>{{ n.title }}</span>
+                  <span class="text-muted" style="font-size:10px;">{{ n.created_at.strftime('%d %b') if n.created_at else '' }}</span>
+                </div>
+                <p class="text-muted mb-0" style="font-size:12px;">{{ n.message }}</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small text-center py-4">No recent notifications.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

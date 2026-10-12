@@ -1,0 +1,52 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — About The Platform{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="glass-panel p-4 p-md-5 glass-panel-glow-cyan mb-4">
+    <div class="row align-items-center">
+      <div class="col-lg-8">
+        <span class="badge bg-purple bg-opacity-25 text-purple border border-purple mb-2">MSCIT FINAL YEAR PROJECT</span>
+        <h1 class="brand-font text-white display-5 mb-3">ABOUT <span class="text-cyan">ARENA</span><span class="text-pink">X</span></h1>
+        <p class="lead text-muted sub-font fs-5">
+          ArenaX is a full-stack, automated Esports Tournament Management and Scoring Portal built with Python Flask, MariaDB, OpenPyXL/Pandas, and EasyOCR.
+        </p>
+      </div>
+      <div class="col-lg-4 text-center">
+        <i class="bi bi-cpu-fill text-cyan display-1 float-anim"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="glass-panel p-4 h-100">
+        <i class="bi bi-camera-fill text-pink fs-2 mb-2 d-block"></i>
+        <h4 class="brand-font text-white">OCR Automation</h4>
+        <p class="text-muted small">
+          Converts match screenshot scoreboards into verified point records using EasyOCR and OpenCV computer vision.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="glass-panel p-4 h-100">
+        <i class="bi bi-file-earmark-spreadsheet-fill text-green fs-2 mb-2 d-block"></i>
+        <h4 class="brand-font text-white">Excel Pipeline</h4>
+        <p class="text-muted small">
+          Automated OpenPyXL roster exports and Pandas batch score parsers with live recalculations.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="glass-panel p-4 h-100">
+        <i class="bi bi-lightning-charge-fill text-yellow fs-2 mb-2 d-block"></i>
+        <h4 class="brand-font text-white">Real-Time Sync</h4>
+        <p class="text-muted small">
+          5-second AJAX live leaderboard polling and modular email credential dispatcher.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

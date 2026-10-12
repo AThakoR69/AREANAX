@@ -1,0 +1,136 @@
+
+package com.example.myapplication
+
+import android.os.Bundle
+import android.view.Gravity
+import android.view.animation.*
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Main Layout
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.gravity = Gravity.CENTER
+        layout.setPadding(40, 40, 40, 40)
+
+        // Spinner
+        val spinner = Spinner(this)
+
+        val animations = arrayOf(
+            "Select Animation",
+            "Rotate",
+            "Scale",
+            "Move",
+            "Fade"
+        )
+
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            animations
+        )
+
+        spinner.adapter = adapter
+
+        // Image
+        val image = ImageView(this)
+
+        // Android ni built-in image
+        image.setImageResource(
+            android.R.drawable.ic_menu_gallery
+        )
+
+        image.layoutParams = LinearLayout.LayoutParams(
+            300,
+            300
+        )
+
+        layout.addView(spinner)
+        layout.addView(image)
+
+        setContentView(layout)
+
+        // Spinner Selection
+        spinner.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: android.view.View?,
+                    position: Int,
+                    id: Long
+                ) {
+
+                    when (position) {
+
+                        1 -> {
+                            // Rotate
+                            val animation = RotateAnimation(
+                                0f,
+                                360f,
+                                Animation.RELATIVE_TO_SELF,
+                                0.5f,
+                                Animation.RELATIVE_TO_SELF,
+                                0.5f
+                            )
+
+                            animation.duration = 1000
+                            image.startAnimation(animation)
+                        }
+
+                        2 -> {
+                            // Scale
+                            val animation = ScaleAnimation(
+                                1f,
+                                2f,
+                                1f,
+                                2f,
+                                Animation.RELATIVE_TO_SELF,
+                                0.5f,
+                                Animation.RELATIVE_TO_SELF,
+                                0.5f
+                            )
+
+                            animation.duration = 1000
+                            image.startAnimation(animation)
+                        }
+
+                        3 -> {
+                            // Move
+                            val animation = TranslateAnimation(
+                                0f,
+                                300f,
+                                0f,
+                                0f
+                            )
+
+                            animation.duration = 1000
+                            image.startAnimation(animation)
+                        }
+
+                        4 -> {
+                            // Fade
+                            val animation = AlphaAnimation(
+                                1f,
+                                0f
+                            )
+
+                            animation.duration = 1000
+                            image.startAnimation(animation)
+                        }
+                    }
+                }
+
+                override fun onNothingSelected(
+                    parent: AdapterView<*>?
+                ) {
+                }
+            }
+    }
+}
+

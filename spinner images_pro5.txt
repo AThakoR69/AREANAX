@@ -1,0 +1,68 @@
+
+package com.example.myapplication
+
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.gravity = Gravity.CENTER
+        layout.setPadding(30, 30, 30, 30)
+
+        // Spinner
+        val spinner = Spinner(this)
+
+        // Image
+        val image = ImageView(this)
+        image.layoutParams = LinearLayout.LayoutParams(
+            300,
+            300
+        )
+
+        layout.addView(spinner)
+        layout.addView(image)
+
+        setContentView(layout)
+
+        // Spinner data from strings.xml
+        val adapter = ArrayAdapter.createFromResource(
+            this,
+            R.array.fruits,
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
+        spinner.adapter = adapter
+
+        // Change image when spinner value changes
+        spinner.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: android.view.View?,
+                    position: Int,
+                    id: Long
+                ) {
+
+                    when (position) {
+                        0 -> image.setImageResource(R.drawable.apple)
+                        1 -> image.setImageResource(R.drawable.banana)
+                        2 -> image.setImageResource(R.drawable.mango)
+                    }
+                }
+
+                override fun onNothingSelected(
+                    parent: AdapterView<*>?
+                ) {
+                }
+            }
+    }
+}
+

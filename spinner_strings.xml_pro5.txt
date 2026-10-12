@@ -1,0 +1,10 @@
+res → values → strings.xml
+<resources>
+    <string name="app_name">SpinnerApp</string>
+
+    <string-array name="fruits">
+        <item>Apple</item>
+        <item>Banana</item>
+        <item>Mango</item>
+    </string-array>
+</resources>

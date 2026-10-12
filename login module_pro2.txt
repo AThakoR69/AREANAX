@@ -1,0 +1,101 @@
+
+package com.example.myapplication
+
+import android.os.Bundle
+import android.graphics.Color
+import android.view.Gravity
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        showLoginScreen()
+    }
+
+    // Login Screen
+    private fun showLoginScreen() {
+
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.setPadding(40, 40, 40, 40)
+        layout.gravity = Gravity.CENTER
+
+        // Username
+        val username = EditText(this)
+        username.hint = "Username"
+
+        // Password
+        val password = EditText(this)
+        password.hint = "Password"
+        password.inputType = 129
+
+        // Login Button
+        val login = Button(this)
+        login.text = "Login"
+
+        layout.addView(username)
+        layout.addView(password)
+        layout.addView(login)
+
+        setContentView(layout)
+
+        // Login Button
+        login.setOnClickListener {
+
+            val user = username.text.toString()
+            val pass = password.text.toString()
+
+            if (user == "admin" && pass == "1234") {
+
+                Toast.makeText(
+                    this,
+                    "Login Successful",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                showWelcomeScreen(user)
+
+            } else {
+
+                Toast.makeText(
+                    this,
+                    "Wrong Username or Password",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    // Welcome Screen
+    private fun showWelcomeScreen(user: String) {
+
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.gravity = Gravity.CENTER
+        layout.setPadding(40, 40, 40, 40)
+
+        // Welcome Text
+        val welcome = TextView(this)
+        welcome.text = "Welcome $user"
+        welcome.textSize = 25f
+        welcome.setTextColor(Color.BLACK)
+        welcome.gravity = Gravity.CENTER
+
+        // Back Button
+        val back = Button(this)
+        back.text = "Back"
+
+        layout.addView(welcome)
+        layout.addView(back)
+
+        setContentView(layout)
+
+        // Back Button Click
+        back.setOnClickListener {
+            showLoginScreen()
+        }
+    }
+}

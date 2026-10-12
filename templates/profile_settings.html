@@ -1,0 +1,85 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Profile Settings{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <!-- Edit Profile Card -->
+      <div class="glass-panel p-4 p-md-5 mb-4">
+        <h3 class="brand-font mb-4 text-primary"><i class="bi bi-person-gear text-accent me-2"></i>Profile Information</h3>
+
+        <form method="POST" action="{{ url_for('profile.profile_settings') }}" enctype="multipart/form-data">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label text-accent sub-font">Full Name / Gamer Tag</label>
+              <input type="text" name="name" class="form-control cyber-input" value="{{ user.name }}" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label text-accent sub-font">In-Game Primary UID</label>
+              <input type="text" name="in_game_uid" class="form-control cyber-input" value="{{ user.in_game_uid or '' }}">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label text-accent sub-font">Contact / WhatsApp Number</label>
+              <input type="text" name="contact" class="form-control cyber-input" value="{{ user.contact or '' }}">
+            </div>
+
+            <div class="col-12">
+              <label class="form-label text-accent sub-font">Bio / Tagline</label>
+              <textarea name="bio" class="form-control cyber-input" rows="3" placeholder="Tell the arena about your playstyle, main agent/weapon...">{{ user.bio or '' }}</textarea>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label text-accent sub-font">Update Avatar Image</label>
+              <input type="file" name="profile_pic" class="form-control cyber-input" accept="image/*">
+              <small class="text-secondary">Allowed: JPG, PNG, WEBP (Max 5MB)</small>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Change Password Card -->
+      {% if user.auth_provider == 'local' %}
+      <div class="glass-panel p-4 p-md-5">
+        <h3 class="brand-font mb-4 text-primary"><i class="bi bi-shield-lock text-secondary me-2"></i>Change Password</h3>
+
+        <form method="POST" action="{{ url_for('profile.change_password') }}">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label text-secondary sub-font">Current Password</label>
+              <input type="password" name="current_password" class="form-control cyber-input" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label text-secondary sub-font">New Password (min 8 chars)</label>
+              <input type="password" name="new_password" class="form-control cyber-input" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label text-secondary sub-font">Confirm New Password</label>
+              <input type="password" name="confirm_new_password" class="form-control cyber-input" required>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <button type="submit" class="btn btn-primary">Update Password</button>
+          </div>
+        </form>
+      </div>
+      {% else %}
+      <div class="glass-panel p-4 p-md-5">
+        <h3 class="brand-font mb-4 text-primary"><i class="bi bi-shield-lock text-secondary me-2"></i>Password Settings</h3>
+        <p class="text-secondary">Your account is authenticated via Google. Password management is handled through your Google account settings.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

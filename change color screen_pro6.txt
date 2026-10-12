@@ -1,0 +1,87 @@
+
+package com.example.myapplication 
+
+import android.graphics.Color
+import android.os.Bundle
+import android.view.ContextMenu
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    lateinit var screen: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Screen
+        screen = TextView(this)
+        screen.text = "Select Color"
+        screen.textSize = 25f
+        screen.setTextColor(Color.BLACK)
+        screen.gravity = android.view.Gravity.CENTER
+        screen.setBackgroundColor(Color.WHITE)
+
+        setContentView(screen)
+
+        // Context Menu register
+        registerForContextMenu(screen)
+    }
+
+    // Options Menu
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+
+        menu.add("Red")
+        menu.add("Green")
+        menu.add("Blue")
+
+        return true
+    }
+
+    // Options Menu Click
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+
+        when (item.title.toString()) {
+
+            "Red" -> screen.setBackgroundColor(Color.RED)
+
+            "Green" -> screen.setBackgroundColor(Color.GREEN)
+
+            "Blue" -> screen.setBackgroundColor(Color.BLUE)
+        }
+
+        return true
+    }
+
+    // Context Menu
+    override fun onCreateContextMenu(
+        menu: ContextMenu,
+        v: View,
+        menuInfo: ContextMenu.ContextMenuInfo?
+    ) {
+        super.onCreateContextMenu(menu, v, menuInfo)
+
+        menu.add("Red")
+        menu.add("Green")
+        menu.add("Blue")
+    }
+
+    // Context Menu Click
+    override fun onContextItemSelected(item: MenuItem): Boolean {
+
+        when (item.title.toString()) {
+
+            "Red" -> screen.setBackgroundColor(Color.RED)
+
+            "Green" -> screen.setBackgroundColor(Color.GREEN)
+
+            "Blue" -> screen.setBackgroundColor(Color.BLUE)
+        }
+
+        return true
+    }
+}
+

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArenaX Admin — Standings Overview</title>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+  <div class="cyber-bg"></div>
+
+  <div class="admin-wrapper">
+    {% include 'layout/sidebar.html' %}
+
+    <div class="admin-content">
+      <div class="admin-topbar">
+        <div>
+          <h4 class="brand-font mb-0 text-white">LEADERBOARD STANDINGS AUDIT</h4>
+          <span class="text-muted small">Real-time calculated standings review</span>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('excel.export_leaderboard', tournament_id=selected_tourney_id) }}" class="btn btn-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+          </a>
+          <a href="{{ url_for('leaderboard.export_pdf', tournament_id=selected_tourney_id) }}" class="btn btn-cyber-purple btn-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
+          </a>
+        </div>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-panel text-white border-{{ category }}" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <!-- Tournament Selector -->
+      <div class="glass-panel p-3 mb-4">
+        <form method="GET" action="{{ url_for('admin.leaderboard') }}" class="d-flex gap-3 align-items-center">
+          <label class="text-cyan sub-font mb-0">Select Tournament:</label>
+          <select name="tournament_id" class="form-select cyber-select" onchange="this.form.submit()" style="max-width: 400px;">
+            {% for t in tournaments %}
+              <option value="{{ t.id }}" {% if t.id == selected_tourney_id %}selected{% endif %}>{{ t.title }} ({{ t.game }})</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+
+      <div class="glass-panel p-4">
+        <div class="table-responsive">
+          <table class="admin-table table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Team Name</th>
+                <th>Matches Played</th>
+                <th>Total Kills</th>
+                <th>Kill Points</th>
+                <th>Rank Points</th>
+                <th>Total Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in standings %}
+                <tr>
+                  <td><span class="badge bg-purple fs-6">#{{ s.final_rank }}</span></td>
+                  <td class="fw-bold text-white">{{ s.team_name }}</td>
+                  <td>{{ s.matches_played }}</td>
+                  <td class="text-cyan fw-bold">{{ s.total_kills }}</td>
+                  <td>{{ s.total_kill_points }}</td>
+                  <td>{{ s.total_rank_points }}</td>
+                  <td><span class="text-pink fw-bold fs-5">{{ s.total_points }}</span></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="7" class="text-center py-4 text-muted">No standings computed yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

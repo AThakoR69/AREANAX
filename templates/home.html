@@ -1,0 +1,269 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Compete. Conquer. Become Legend.{% endblock %}
+
+{% block content %}
+<!-- Professional Hero Section -->
+<section class="hero-section text-center position-relative overflow-hidden">
+  <div class="hero-background"></div>
+  <div class="hero-overlay"></div>
+  <div class="container hero-content py-lg-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="d-inline-flex align-items-center gap-2 bg-secondary border border-subtle rounded-pill px-3 py-1 mb-4">
+          <span class="badge bg-primary rounded-pill px-2" style="font-size: 10px;">PRO CIRCUIT</span>
+          <span class="text-white sub-font small">Next-Gen Esports Tournament Platform</span>
+        </div>
+        <h1 class="display-3 fw-bold text-uppercase brand-font hero-title mb-4">
+          COMPETE. CONQUER.<br><span class="text-accent">BECOME</span> <span class="text-secondary">LEGEND.</span>
+        </h1>
+        <p class="lead text-secondary sub-font fs-5 mb-5 mx-auto" style="max-width: 700px;">
+          The official competitive hub for BGMI, Free Fire, Call of Duty, and Valorant. Real-time standings, automated match rooms, and instant prize tracking.
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+          <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-primary py-3 px-4">
+            <i class="bi bi-controller me-2"></i>Explore Tournaments
+          </a>
+          <a href="{{ url_for('leaderboard.live_leaderboard') }}" class="btn btn-outline py-3 px-4">
+            <i class="bi bi-trophy me-2"></i>Live Standings
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Professional Stats Section -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4 text-center">
+      <div class="col-6 col-md-3">
+        <div class="glass-panel stat-card">
+          <div class="stat-number text-accent">{{ total_tournaments or 4 }}</div>
+          <div class="stat-label">Tournaments</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="glass-panel stat-card">
+          <div class="stat-number text-secondary">{{ total_teams or 16 }}</div>
+          <div class="stat-label">Registered Squads</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="glass-panel stat-card">
+          <div class="stat-number text-primary">₹1.2L+</div>
+          <div class="stat-label">Prize Pool Distributed</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="glass-panel stat-card">
+          <div class="stat-number text-accent">{{ total_matches or 12 }}</div>
+          <div class="stat-label">Matches Completed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Professional Games Section with Cover Cards -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="text-accent text-uppercase fw-bold sub-font">Featured Titles</span>
+      <h2 class="brand-font mb-0">Supported Competitive Games</h2>
+    </div>
+
+    <div class="row g-4">
+      <!-- BGMI -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="glass-panel h-100 d-flex flex-column overflow-hidden game-cover-card">
+          <div class="game-cover-placeholder position-relative" style="height: 180px;">
+            <img src="{{ url_for('static', filename='images/games/bgmi-cover.webp') }}" alt="BGMI" style="width: 100%; height: 100%; object-fit: cover;">
+            <div class="position-absolute bottom-0 left-0 w-100 bg-gradient-dark" style="height: 60px;"></div>
+          </div>
+          <div class="p-4 flex-grow-1 d-flex flex-column">
+            <h5 class="brand-font text-primary mb-2">BGMI</h5>
+            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 small mb-3 align-self-start">Tactical Battle Royale</span>
+            <p class="text-secondary small flex-grow-1">Official 15-point placement system, squad lobby automation for 100-player matches.</p>
+            <a href="{{ url_for('tournament.tournament_list', game='BGMI') }}" class="btn btn-outline btn-sm w-100 mt-2">
+              View BGMI Tournaments
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Free Fire -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="glass-panel h-100 d-flex flex-column overflow-hidden game-cover-card">
+          <div class="game-cover-placeholder position-relative" style="height: 180px;">
+            <img src="{{ url_for('static', filename='images/games/freefire-cover.webp') }}" alt="Free Fire" style="width: 100%; height: 100%; object-fit: cover;">
+            <div class="position-absolute bottom-0 left-0 w-100 bg-gradient-dark" style="height: 60px;"></div>
+          </div>
+          <div class="p-4 flex-grow-1 d-flex flex-column">
+            <h5 class="brand-font text-primary mb-2">FREE FIRE</h5>
+            <span class="badge bg-orange bg-opacity-10 text-orange border border-orange border-opacity-25 small mb-3 align-self-start">High-Pace Battle Royale</span>
+            <p class="text-secondary small flex-grow-1">Bermuda and Purgatory fast-action squad clash series for 50-player tournaments.</p>
+            <a href="{{ url_for('tournament.tournament_list', game='Free Fire') }}" class="btn btn-outline btn-sm w-100 mt-2">
+              View Free Fire Tournaments
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Call of Duty -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="glass-panel h-100 d-flex flex-column overflow-hidden game-cover-card">
+          <div class="game-cover-placeholder position-relative" style="height: 180px;">
+            <img src="{{ url_for('static', filename='images/games/call-of-duty-cover.webp') }}" alt="Call of Duty" style="width: 100%; height: 100%; object-fit: cover;">
+            <div class="position-absolute bottom-0 left-0 w-100 bg-gradient-dark" style="height: 60px;"></div>
+          </div>
+          <div class="p-4 flex-grow-1 d-flex flex-column">
+            <h5 class="brand-font text-primary mb-2">CALL OF DUTY</h5>
+            <span class="badge bg-yellow bg-opacity-10 text-yellow border border-yellow border-opacity-25 small mb-3 align-self-start">Multiplayer FPS</span>
+            <p class="text-secondary small flex-grow-1">Hardpoint and Search & Destroy tactical league with configurable tournament formats.</p>
+            <a href="{{ url_for('tournament.tournament_list', game='Call of Duty: Mobile') }}" class="btn btn-outline btn-sm w-100 mt-2">
+              View COD Tournaments
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Valorant -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="glass-panel h-100 d-flex flex-column overflow-hidden game-cover-card">
+          <div class="game-cover-placeholder position-relative" style="height: 180px;">
+            <img src="{{ url_for('static', filename='images/games/valorant-cover.webp') }}" alt="Valorant" style="width: 100%; height: 100%; object-fit: cover;">
+            <div class="position-absolute bottom-0 left-0 w-100 bg-gradient-dark" style="height: 60px;"></div>
+          </div>
+          <div class="p-4 flex-grow-1 d-flex flex-column">
+            <h5 class="brand-font text-primary mb-2">VALORANT</h5>
+            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 small mb-3 align-self-start">Tactical 5v5</span>
+            <p class="text-secondary small flex-grow-1">Spike Plant Mumbai server double elimination tournaments with 5-player teams.</p>
+            <a href="{{ url_for('tournament.tournament_list', game='Valorant') }}" class="btn btn-outline btn-sm w-100 mt-2">
+              View Valorant Tournaments
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Tournaments -->
+<section class="py-5" style="background: var(--bg-secondary);">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+      <div>
+        <span class="text-accent text-uppercase fw-bold sub-font">Live & Scheduled</span>
+        <h2 class="brand-font mb-0">Active Tournaments</h2>
+      </div>
+      <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-outline btn-sm">
+        All Tournaments <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    <div class="row g-4" id="tournaments-container">
+      {% for tourney in featured_tournaments %}
+        <div class="col-md-6 col-lg-4 tournament-card-item" data-title="{{ tourney.title }}" data-game="{{ tourney.game }}">
+          <div class="glass-panel h-100 d-flex flex-column p-4">
+            <!-- Header Badge & Game with Game Icon -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="badge badge-neon {% if tourney.status == 'Ongoing' %}badge-neon-ongoing{% elif tourney.status == 'Upcoming' %}badge-neon-upcoming{% else %}badge-neon-completed{% endif %}">
+                {{ tourney.status }}
+              </span>
+              
+              <!-- Game Icon Badge -->
+              <span class="game-badge {% if tourney.game == 'BGMI' %}badge-bgmi{% elif tourney.game == 'Free Fire' %}badge-freefire{% elif tourney.game == 'Valorant' %}badge-valorant{% else %}badge-cod{% endif %}">
+                {% if tourney.game == 'BGMI' %}
+                  <img src="{{ url_for('static', filename='images/games/bgmi.svg') }}" alt="BGMI" class="game-icon-img">
+                {% elif tourney.game == 'Free Fire' %}
+                  <img src="{{ url_for('static', filename='images/games/freefire.svg') }}" alt="Free Fire" class="game-icon-img">
+                {% elif tourney.game == 'Valorant' %}
+                  <img src="{{ url_for('static', filename='images/games/valorant.svg') }}" alt="Valorant" class="game-icon-img">
+                {% else %}
+                  <img src="{{ url_for('static', filename='images/games/cod.svg') }}" alt="CODM" class="game-icon-img">
+                {% endif %}
+                {{ tourney.game }}
+              </span>
+            </div>
+
+            <!-- Title -->
+            <h5 class="brand-font mb-2 text-primary">{{ tourney.title }}</h5>
+            <p class="text-secondary small flex-grow-1">{{ tourney.description[:105] }}...</p>
+
+            <!-- Prize & Format Info -->
+            <div class="row g-2 py-3 border-top border-bottom border-subtle my-2">
+              <div class="col-6">
+                <small class="text-muted d-block sub-font">PRIZE POOL</small>
+                <span class="text-primary fw-bold sub-font fs-5">₹{{ "%.2f"|format(tourney.prize_pool) }}</span>
+              </div>
+              <div class="col-6 text-end">
+                <small class="text-muted d-block sub-font">ENTRY FEE</small>
+                <span class="text-accent fw-bold sub-font fs-5">{% if tourney.entry_fee == 0 %}FREE{% else %}₹{{ tourney.entry_fee }}{% endif %}</span>
+              </div>
+              <div class="col-6">
+                <small class="text-muted d-block sub-font">DATE & TIME</small>
+                <span class="text-primary small">{{ tourney.match_date }}</span>
+              </div>
+              <div class="col-6 text-end">
+                <small class="text-muted d-block sub-font">SLOTS</small>
+                <span class="text-primary small">{{ tourney.slots }} Squads Max</span>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex gap-2 mt-3">
+              <a href="{{ url_for('tournament.tournament_details', tourney_id=tourney.id) }}" class="btn btn-primary btn-sm flex-grow-1 text-center">
+                Details & Register
+              </a>
+              <a href="{{ url_for('leaderboard.live_leaderboard', tournament_id=tourney.id) }}" class="btn btn-outline btn-sm" title="Live Standings">
+                <i class="bi bi-bar-chart-fill"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Official Scoring Reference Section -->
+<section class="py-5">
+  <div class="container">
+    <div class="glass-panel p-4 p-md-5">
+      <div class="row align-items-center">
+        <div class="col-lg-6">
+          <span class="text-accent text-uppercase fw-bold sub-font">Tournament Rules</span>
+          <h2 class="brand-font mb-3">Official BGMI Point Distribution</h2>
+          <p class="text-secondary">
+            ArenaX operates with precision scoring. Placement and kill points are computed per match round and combined for overall standings.
+          </p>
+          <div class="d-flex gap-3 mt-4">
+            <a href="{{ url_for('faq_page') }}" class="btn btn-outline">Read Full Rulebook</a>
+          </div>
+        </div>
+        <div class="col-lg-6 mt-4 mt-lg-0">
+          <div class="table-responsive">
+            <table class="table text-center align-middle mb-0" style="background: var(--bg-card); color: var(--text-primary);">
+              <thead>
+                <tr class="text-accent sub-font" style="border-color: var(--border-subtle);">
+                  <th>Finishing Rank</th>
+                  <th>Placement Points</th>
+                  <th>Kill Points</th>
+                </tr>
+              </thead>
+              <tbody class="small" style="border-color: var(--border-subtle);">
+                <tr><td><strong class="text-warning">#1</strong></td><td class="text-warning fw-bold">15 PTS</td><td>1 PT / KILL</td></tr>
+                <tr><td><strong class="text-primary">#2</strong></td><td class="text-primary">12 PTS</td><td>1 PT / KILL</td></tr>
+                <tr><td><strong class="text-primary">#3</strong></td><td class="text-primary">10 PTS</td><td>1 PT / KILL</td></tr>
+                <tr><td><strong class="text-secondary">#4</strong></td><td class="text-secondary">8 PTS</td><td>1 PT / KILL</td></tr>
+                <tr><td><strong class="text-secondary">#5 to #8</strong></td><td class="text-secondary">6, 4, 2, 1 PTS</td><td>1 PT / KILL</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

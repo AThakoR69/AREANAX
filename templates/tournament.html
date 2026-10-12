@@ -1,0 +1,145 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Competitive Tournaments{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <!-- Title & Filters Header -->
+  <div class="glass-panel p-4 mb-4 glass-panel-glow-cyan">
+    <div class="row align-items-center g-3">
+      <div class="col-lg-5">
+        <h2 class="brand-font text-white mb-1">ALL <span class="text-cyan">TOURNAMENTS</span></h2>
+        <p class="text-muted small mb-0">Filter by game title, schedule, or search keywords.</p>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
+          <!-- Search Box -->
+          <div class="input-group" style="max-width: 220px;">
+            <span class="input-group-text bg-dark border-secondary text-cyan"><i class="bi bi-search"></i></span>
+            <input type="text" id="tournament-search-input" class="form-control cyber-input form-control-sm" placeholder="Search..." value="{{ search_query }}">
+          </div>
+
+          <!-- Game Filter Dropdown with Icons -->
+          <div class="dropdown">
+            <button class="btn btn-cyber-outline btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+              <i class="bi bi-controller me-1"></i>Game: {{ current_game }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-dark bg-dark border-secondary">
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('tournament.tournament_list', game='All', status=current_status) }}">
+                  <span>All Games</span>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('tournament.tournament_list', game='BGMI', status=current_status) }}">
+                  <img src="{{ url_for('static', filename='images/games/bgmi.svg') }}" width="18" height="18" alt="BGMI">
+                  <span>BGMI</span>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('tournament.tournament_list', game='Free Fire', status=current_status) }}">
+                  <img src="{{ url_for('static', filename='images/games/freefire.svg') }}" width="18" height="18" alt="Free Fire">
+                  <span>Free Fire</span>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('tournament.tournament_list', game='Call of Duty: Mobile', status=current_status) }}">
+                  <img src="{{ url_for('static', filename='images/games/cod.svg') }}" width="18" height="18" alt="CODM">
+                  <span>Call of Duty</span>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('tournament.tournament_list', game='Valorant', status=current_status) }}">
+                  <img src="{{ url_for('static', filename='images/games/valorant.svg') }}" width="18" height="18" alt="Valorant">
+                  <span>Valorant</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Status Filter -->
+          <div class="dropdown">
+            <button class="btn btn-cyber-outline btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+              Status: {{ current_status }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-dark bg-dark border-secondary">
+              <li><a class="dropdown-item" href="{{ url_for('tournament.tournament_list', game=current_game, status='All') }}">All Status</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('tournament.tournament_list', game=current_game, status='Upcoming') }}">Upcoming</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('tournament.tournament_list', game=current_game, status='Ongoing') }}">Ongoing</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('tournament.tournament_list', game=current_game, status='Completed') }}">Completed</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tournaments Grid -->
+  <div class="row g-4" id="tournaments-container">
+    {% for tourney in tournaments %}
+      <div class="col-md-6 col-lg-4 tournament-card-item" data-title="{{ tourney.title }}" data-game="{{ tourney.game }}">
+        <div class="glass-panel h-100 d-flex flex-column glass-panel-glow-purple p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="badge badge-neon {% if tourney.status == 'Ongoing' %}badge-neon-ongoing{% elif tourney.status == 'Upcoming' %}badge-neon-upcoming{% else %}badge-neon-completed{% endif %}">
+              {{ tourney.status }}
+            </span>
+            
+            <!-- Game Icon Badge -->
+            <span class="game-badge {% if tourney.game == 'BGMI' %}badge-bgmi{% elif tourney.game == 'Free Fire' %}badge-freefire{% elif tourney.game == 'Valorant' %}badge-valorant{% else %}badge-cod{% endif %}">
+              {% if tourney.game == 'BGMI' %}
+                <img src="{{ url_for('static', filename='images/games/bgmi.svg') }}" alt="BGMI" class="game-icon-img">
+              {% elif tourney.game == 'Free Fire' %}
+                <img src="{{ url_for('static', filename='images/games/freefire.svg') }}" alt="Free Fire" class="game-icon-img">
+              {% elif tourney.game == 'Valorant' %}
+                <img src="{{ url_for('static', filename='images/games/valorant.svg') }}" alt="Valorant" class="game-icon-img">
+              {% else %}
+                <img src="{{ url_for('static', filename='images/games/cod.svg') }}" alt="CODM" class="game-icon-img">
+              {% endif %}
+              {{ tourney.game }}
+            </span>
+          </div>
+
+          <h5 class="brand-font mb-2 text-white">{{ tourney.title }}</h5>
+          <p class="text-muted small flex-grow-1">{{ tourney.description[:110] }}...</p>
+
+          <div class="row g-2 py-3 border-top border-bottom border-secondary border-opacity-25 my-2">
+            <div class="col-6">
+              <small class="text-dim d-block sub-font">PRIZE POOL</small>
+              <span class="text-white fw-bold sub-font fs-5">₹{{ "%.2f"|format(tourney.prize_pool) }}</span>
+            </div>
+            <div class="col-6 text-end">
+              <small class="text-dim d-block sub-font">SLOTS FILLED</small>
+              <span class="text-cyan fw-bold sub-font fs-5">{{ tourney.registered_count }} / {{ tourney.slots }}</span>
+            </div>
+            <div class="col-6">
+              <small class="text-dim d-block sub-font">SCHEDULE</small>
+              <span class="text-white small">{{ tourney.match_date }}</span>
+            </div>
+            <div class="col-6 text-end">
+              <small class="text-dim d-block sub-font">MATCH TIME</small>
+              <span class="text-white small">{{ tourney.match_time }}</span>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-3">
+            <a href="{{ url_for('tournament.tournament_details', tourney_id=tourney.id) }}" class="btn btn-cyber-cyan btn-sm flex-grow-1 text-center">
+              View Tournament
+            </a>
+            <a href="{{ url_for('leaderboard.live_leaderboard', tournament_id=tourney.id) }}" class="btn btn-cyber-outline btn-sm" title="Live Standings">
+              <i class="bi bi-trophy text-cyan"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12 text-center py-5 text-muted">
+        <i class="bi bi-search display-4 d-block mb-3 text-secondary"></i>
+        <h5>No Tournaments Found</h5>
+        <p class="small">Try adjusting your filters or search term.</p>
+        <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-cyber-cyan btn-sm">Reset All Filters</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArenaX Admin — User Management</title>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+  <div class="cyber-bg"></div>
+
+  <div class="admin-wrapper">
+    {% include 'layout/sidebar.html' %}
+
+    <div class="admin-content">
+      <div class="admin-topbar">
+        <div>
+          <h4 class="brand-font mb-0 text-white">PLAYER & USER MANAGEMENT</h4>
+          <span class="text-muted small">Manage player accounts and access status</span>
+        </div>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-panel text-white border-{{ category }}" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <div class="glass-panel p-4">
+        <div class="table-responsive">
+          <table class="admin-table table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>In-Game UID</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in users %}
+                <tr>
+                  <td>#{{ u.id }}</td>
+                  <td class="fw-bold text-white">{{ u.name }}</td>
+                  <td>{{ u.email }}</td>
+                  <td class="text-cyan font-monospace">{{ u.in_game_uid or 'N/A' }}</td>
+                  <td>{{ u.contact or 'N/A' }}</td>
+                  <td>
+                    <span class="badge {% if u.status == 'active' %}bg-success{% else %}bg-danger{% endif %}">
+                      {{ u.status|upper }}
+                    </span>
+                  </td>
+                  <td class="small text-muted">{{ u.created_at.strftime('%d %b %Y') if u.created_at else '' }}</td>
+                  <td class="text-end">
+                    <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}" class="d-inline">
+                      {% if u.status == 'active' %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Suspend Player"><i class="bi bi-slash-circle me-1"></i>Ban</button>
+                      {% else %}
+                        <button type="submit" class="btn btn-sm btn-outline-success" title="Activate Player"><i class="bi bi-check-circle me-1"></i>Unban</button>
+                      {% endif %}
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

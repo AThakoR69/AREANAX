@@ -1,0 +1,134 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Live Overall Leaderboard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <!-- Header & Tournament Selector -->
+  <div class="glass-panel p-4 mb-4 glass-panel-glow-cyan">
+    <div class="row align-items-center g-3">
+      <div class="col-lg-6">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge bg-danger animate-pulse"><i class="bi bi-circle-fill me-1" id="live-indicator"></i>LIVE LEADERBOARD</span>
+          <small class="text-muted">Auto-refreshes every 5s</small>
+        </div>
+        <h2 class="brand-font text-white mb-0">OVERALL <span class="text-cyan">STANDINGS</span></h2>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
+          <!-- Tournament Select Form -->
+          <form method="GET" action="{{ url_for('leaderboard.live_leaderboard') }}" class="d-flex gap-2">
+            <select name="tournament_id" class="form-select cyber-select" onchange="this.form.submit()">
+              {% for tourney in tournaments %}
+                <option value="{{ tourney.id }}" {% if tourney.id == selected_id %}selected{% endif %}>
+                  {{ tourney.title }} ({{ tourney.game }})
+                </option>
+              {% endfor %}
+            </select>
+          </form>
+
+          {% if active_tournament %}
+            <a href="{{ url_for('leaderboard.export_pdf', tournament_id=selected_id) }}" class="btn btn-cyber-purple btn-sm">
+              <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if active_tournament %}
+    <!-- Tournament Summary Banner -->
+    <div class="row g-3 mb-4 text-center">
+      <div class="col-md-4">
+        <div class="glass-panel p-3">
+          <small class="text-dim sub-font">TOURNAMENT</small>
+          <div class="text-white fw-bold">{{ active_tournament.title }}</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="glass-panel p-3">
+          <small class="text-dim sub-font">STATUS</small>
+          <div>
+            <span class="badge {% if active_tournament.status == 'Ongoing' %}bg-danger{% elif active_tournament.status == 'Upcoming' %}bg-info{% else %}bg-secondary{% endif %}">
+              {{ active_tournament.status }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="glass-panel p-3">
+          <small class="text-dim sub-font">TOTAL PRIZE POOL</small>
+          <div class="text-pink fw-bold sub-font fs-5">₹{{ "%.2f"|format(active_tournament.prize_pool) }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard Table -->
+    <div class="glass-panel p-4">
+      <div class="table-responsive">
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th style="width: 80px;">Rank</th>
+              <th>Team Name</th>
+              <th class="text-center">Matches</th>
+              <th class="text-center">Total Kills</th>
+              <th class="text-center">Kill Pts</th>
+              <th class="text-center">Rank Pts</th>
+              <th class="text-center">Total Points</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body">
+            {% for row in standings %}
+              <tr>
+                <td>
+                  <div class="rank-badge {% if row.final_rank == 1 %}rank-1{% elif row.final_rank == 2 %}rank-2{% elif row.final_rank == 3 %}rank-3{% else %}rank-other{% endif %}">
+                    #{{ row.final_rank }}
+                  </div>
+                </td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold text-white">{{ row.team_name }}</span>
+                  </div>
+                </td>
+                <td class="text-center">{{ row.matches_played }}</td>
+                <td class="text-center text-cyan fw-bold">{{ row.total_kills }}</td>
+                <td class="text-center">{{ row.total_kill_points }}</td>
+                <td class="text-center">{{ row.total_rank_points }}</td>
+                <td class="text-center">
+                  <span class="total-points-badge">{{ row.total_points }}</span>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center py-5 text-muted">
+                  <i class="bi bi-trophy display-5 d-block mb-2 text-secondary"></i>
+                  <h5>No Scores Submitted Yet</h5>
+                  <p class="small">Scores will update automatically as match results are imported.</p>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="text-center py-5 glass-panel text-muted">
+      <p>No active tournament selected.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/leaderboard.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    {% if selected_id %}
+      initLiveLeaderboard({{ selected_id }});
+    {% endif %}
+  });
+</script>
+{% endblock %}

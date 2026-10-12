@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="cod-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#14171d" stroke="#fbbf24" stroke-width="1.5" stroke-opacity="0.5"/>
+  <g transform="translate(24, 20)">
+    <path d="M36 5 L64 15 L64 45 C64 62 36 74 36 74 C36 74 8 62 8 45 L8 15 Z" fill="#202634" stroke="url(#cod-grad)" stroke-width="2"/>
+    <path d="M24 28 C24 22 48 22 48 28 C48 36 44 42 44 46 L28 46 C28 42 24 36 24 28 Z" fill="url(#cod-grad)"/>
+    <circle cx="30" cy="32" r="2.5" fill="#14171d"/>
+    <circle cx="42" cy="32" r="2.5" fill="#14171d"/>
+    <rect x="30" y="46" width="3" height="5" fill="url(#cod-grad)"/>
+    <rect x="35" y="46" width="2" height="5" fill="url(#cod-grad)"/>
+    <rect x="39" y="46" width="3" height="5" fill="url(#cod-grad)"/>
+  </g>
+</svg>

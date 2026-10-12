@@ -1,0 +1,34 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Latest Announcements & News{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="glass-panel p-4 mb-4 glass-panel-glow-purple">
+    <h2 class="brand-font text-white mb-1">ARENA <span class="text-purple">DISPATCH</span></h2>
+    <p class="text-muted small mb-0">Official updates, championship schedules, and tournament meta announcements.</p>
+  </div>
+
+  <div class="row g-4">
+    {% for n in news_list %}
+      <div class="col-md-6">
+        <div class="glass-panel h-100 p-4 d-flex flex-column glass-panel-glow-cyan">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge bg-purple">{{ n.category }}</span>
+            <small class="text-muted">{{ n.created_at.strftime('%d %b %Y') if n.created_at else '' }}</small>
+          </div>
+          <h4 class="brand-font text-white mb-2">{{ n.title }}</h4>
+          <p class="text-muted flex-grow-1">{{ n.summary or n.content[:150] }}</p>
+          <div class="border-top border-secondary pt-3 mt-2">
+            <span class="text-cyan small fw-bold">Published by ArenaX Official Org</span>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12 text-center py-5 text-muted">
+        <h5>No news articles published yet.</h5>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

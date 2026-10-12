@@ -1,0 +1,200 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — {{ tournament.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <!-- Professional Tournament Lobby Header -->
+  <div class="glass-panel p-4 p-md-5 mb-4">
+    <div class="row align-items-center">
+      <div class="col-lg-8">
+        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+          <span class="badge badge-neon {% if tournament.status == 'Ongoing' %}badge-neon-ongoing{% elif tournament.status == 'Upcoming' %}badge-neon-upcoming{% else %}badge-neon-completed{% endif %}">
+            {{ tournament.status }}
+          </span>
+
+          <span class="game-badge {% if tournament.game == 'BGMI' %}badge-bgmi{% elif tournament.game == 'Free Fire' %}badge-freefire{% elif tournament.game == 'Valorant' %}badge-valorant{% else %}badge-cod{% endif %}">
+            {% if tournament.game == 'BGMI' %}
+              <img src="{{ url_for('static', filename='images/games/bgmi.svg') }}" alt="BGMI" class="game-icon-img">
+            {% elif tournament.game == 'Free Fire' %}
+              <img src="{{ url_for('static', filename='images/games/freefire.svg') }}" alt="Free Fire" class="game-icon-img">
+            {% elif tournament.game == 'Valorant' %}
+              <img src="{{ url_for('static', filename='images/games/valorant.svg') }}" alt="Valorant" class="game-icon-img">
+            {% else %}
+              <img src="{{ url_for('static', filename='images/games/cod.svg') }}" alt="CODM" class="game-icon-img">
+            {% endif %}
+            {{ tournament.game }}
+          </span>
+
+          <span class="text-secondary small ms-2"><i class="bi bi-calendar-event me-1"></i>{{ tournament.match_date }} at {{ tournament.match_time }}</span>
+        </div>
+
+        <h1 class="brand-font display-6 text-primary mb-3">{{ tournament.title }}</h1>
+        <p class="text-secondary mb-4">{{ tournament.description }}</p>
+
+        <!-- Game-Specific Lobby Capacity Display -->
+        <div class="lobby-capacity-display mb-3">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <span class="text-accent sub-font fw-bold">TOURNAMENT LOBBY CAPACITY:</span>
+          </div>
+          <div class="row g-2">
+            <div class="col-auto">
+              <div class="capacity-card bg-elevated p-2 rounded border border-subtle text-center" style="min-width: 100px;">
+                <div class="text-secondary small sub-font">REGISTERED</div>
+                <div class="text-primary fw-bold fs-5">{{ teams|length }}</div>
+              </div>
+            </div>
+            <div class="col-auto">
+              <div class="capacity-card bg-elevated p-2 rounded border border-subtle text-center" style="min-width: 100px;">
+                <div class="text-secondary small sub-font">AVAILABLE</div>
+                <div class="text-accent fw-bold fs-5">{{ slots_remaining }}</div>
+              </div>
+            </div>
+            <div class="col-auto">
+              <div class="capacity-card bg-elevated p-2 rounded border border-subtle text-center" style="min-width: 100px;">
+                <div class="text-secondary small sub-font">TOTAL SLOTS</div>
+                <div class="text-primary fw-bold fs-5">{{ tournament.slots }}</div>
+              </div>
+            </div>
+            <div class="col-auto">
+              <div class="capacity-card bg-elevated p-2 rounded border border-subtle text-center" style="min-width: 100px;">
+                <div class="text-secondary small sub-font">PLAYERS/TEAM</div>
+                <div class="text-primary fw-bold fs-5">{% if tournament.game == 'Valorant' %}5{% else %}4{% endif %}</div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-2 text-secondary small">
+            <i class="bi bi-info-circle me-1"></i>
+            {% if tournament.game == 'BGMI' %}
+              BGMI Format: 100 players, 25 squads, 4 players per squad
+            {% elif tournament.game == 'Free Fire' %}
+              Free Fire Format: 48 players, 12 squads, 4 players per squad
+            {% elif tournament.game == 'Valorant' %}
+              Valorant Format: 5v5 tactical matches
+            {% else %}
+              Call of Duty Format: Configurable team match
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Countdown Timer -->
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <span class="text-accent sub-font fw-bold">MATCH COUNTDOWN:</span>
+          <div id="tourney-countdown"></div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
+        <div class="bg-elevated p-3 rounded border border-subtle mb-3 text-center">
+          <small class="text-muted d-block sub-font">TOTAL PRIZE POOL</small>
+          <span class="display-6 fw-bold text-primary sub-font">₹{{ "%.2f"|format(tournament.prize_pool) }}</span>
+        </div>
+
+        {% if user_team %}
+          <div class="alert alert-success bg-opacity-20 border-success text-primary small mb-3 text-center" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3);">
+            <i class="bi bi-check-circle-fill me-1"></i> Registered as <strong>{{ user_team.team_name }}</strong>
+          </div>
+          <a href="{{ url_for('user.dashboard') }}" class="btn btn-primary w-100 py-2">
+            <i class="bi bi-speedometer2 me-1"></i>View Room ID on Dashboard
+          </a>
+        {% elif tournament.status == 'Completed' %}
+          <button class="btn btn-secondary w-100 py-2" disabled>Tournament Concluded</button>
+        {% elif slots_remaining <= 0 %}
+          <button class="btn btn-danger w-100 py-2" disabled>All Slots Filled</button>
+        {% else %}
+          <a href="{{ url_for('tournament.register_team', tourney_id=tournament.id) }}" class="btn btn-primary w-100 py-3 fs-6">
+            <i class="bi bi-shield-plus me-1"></i>Register Squad ({{ slots_remaining }} slots left)
+          </a>
+        {% endif %}
+
+        <div class="mt-2 text-center">
+          <a href="{{ url_for('leaderboard.live_leaderboard', tournament_id=tournament.id) }}" class="btn btn-outline w-100 py-2 btn-sm mt-2">
+            <i class="bi bi-trophy me-1"></i>Live Standings & Scores
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Tournament Info & Rules -->
+    <div class="col-lg-7">
+      <div class="glass-panel p-4 mb-4">
+        <h4 class="brand-font text-primary mb-3"><i class="bi bi-map text-accent me-2"></i>Match Schedule & Maps</h4>
+        {% if matches %}
+          <div class="table-responsive">
+            <table class="table align-middle mb-0" style="background: var(--bg-card); color: var(--text-primary);">
+              <thead>
+                <tr class="text-accent sub-font" style="border-color: var(--border-subtle);">
+                  <th>Match #</th>
+                  <th>Map</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody style="border-color: var(--border-subtle);">
+                {% for m in matches %}
+                  <tr>
+                    <td><strong>Match {{ m.match_number }}</strong></td>
+                    <td class="text-primary">{{ m.map_name }}</td>
+                    <td>
+                      <span class="badge {% if m.status == 'Live' %}bg-danger{% elif m.status == 'Completed' %}bg-secondary{% else %}bg-info{% endif %}">
+                        {{ m.status }}
+                      </span>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-secondary small">Standard rotation scheduled before match launch.</p>
+        {% endif %}
+      </div>
+
+      <div class="glass-panel p-4">
+        <h4 class="brand-font text-primary mb-3"><i class="bi bi-journal-text text-secondary me-2"></i>Rules & Code of Conduct</h4>
+        <div class="text-secondary small" style="white-space: pre-line;">
+          {{ tournament.rules or '1. All squad captains must join match lobbies 10 minutes prior to scheduled start.\n2. In-game hacks, glitches, or unauthorized third-party tools result in immediate disqualification.\n3. Standard official scoring applies across all matches.' }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Registered Squads Roster -->
+    <div class="col-lg-5">
+      <div class="glass-panel p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="brand-font text-primary mb-0"><i class="bi bi-people text-accent me-2"></i>Registered Squads</h4>
+          <span class="badge bg-elevated border border-subtle text-accent">{{ teams|length }} / {{ tournament.slots }}</span>
+        </div>
+
+        {% if teams %}
+          <div class="list-group list-group-flush bg-transparent">
+            {% for team in teams %}
+              <div class="list-group-item bg-elevated border-subtle text-primary d-flex justify-content-between align-items-center py-2 px-3 mb-2 rounded">
+                <div>
+                  <strong>{{ team.team_name }}</strong>
+                  <small class="d-block text-secondary">Captain: {{ team.leader_name }}</small>
+                </div>
+                <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-50">Confirmed</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-secondary">
+            <i class="bi bi-shield-x display-5 d-block mb-2 text-muted"></i>
+            <p class="small mb-0">No teams registered yet. Be the first squad to register!</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    initCountdown("{{ tournament.match_date }}", "{{ tournament.match_time }}", "tourney-countdown");
+  });
+</script>
+{% endblock %}

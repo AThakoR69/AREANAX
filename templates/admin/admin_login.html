@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArenaX — Administrator Portal Sign In</title>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+</head>
+<body class="d-flex align-items-center justify-content-center min-vh-100 bg-black">
+  <div class="cyber-bg"></div>
+
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-5 col-lg-4">
+        <div class="glass-panel p-4 p-md-5 glass-panel-glow-cyan">
+          <div class="text-center mb-4">
+            <div class="ax-brand justify-content-center fs-3 mb-2">
+              <span>ARENA</span><span class="brand-x">X</span>
+            </div>
+            <div class="badge bg-danger mb-2">ADMIN SECURE ACCESS</div>
+            <p class="text-muted small">Organizer & Administrator Sign In</p>
+          </div>
+
+          <!-- Flash Messages -->
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category if category != 'error' else 'danger' }} small py-2">
+                  {{ message }}
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          <form method="POST" action="{{ url_for('admin.admin_login') }}">
+            <div class="mb-3">
+              <label class="form-label text-cyan sub-font">Admin Username or Email</label>
+              <input type="text" name="identifier" class="form-control cyber-input" placeholder="admin@arenax.com" required autofocus>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label text-cyan sub-font">Security Key / Password</label>
+              <input type="password" name="password" class="form-control cyber-input" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="btn btn-cyber-cyan w-100 py-3 mb-3">
+              Authorize Sign In
+            </button>
+
+            <div class="text-center">
+              <a href="{{ url_for('home') }}" class="text-muted small text-decoration-none">
+                <i class="bi bi-arrow-left me-1"></i>Back to Main Portal
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

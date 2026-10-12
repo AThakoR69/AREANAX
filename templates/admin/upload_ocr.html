@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArenaX Admin — EasyOCR Scoreboard Capture</title>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+  <div class="cyber-bg"></div>
+
+  <div class="admin-wrapper">
+    {% include 'layout/sidebar.html' %}
+
+    <div class="admin-content">
+      <div class="admin-topbar">
+        <div>
+          <h4 class="brand-font mb-0 text-white">OCR MATCH RESULT EXTRACTOR</h4>
+          <span class="text-muted small">Extract scoreboard ranks and kills directly from match screenshots using EasyOCR & OpenCV</span>
+        </div>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-panel text-white border-{{ category }}" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% if not preview_mode %}
+        <!-- Screenshot Upload Form -->
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="glass-panel p-4 p-md-5 glass-panel-glow-cyan">
+              <h5 class="brand-font text-white mb-3"><i class="bi bi-camera-fill text-cyan me-2"></i>Upload Match Scoreboard Screenshot</h5>
+              <p class="text-muted small mb-4">
+                Upload a clear in-game screenshot of the match conclusion scoreboard. EasyOCR will automatically extract the finishing placements and kill counts for verification.
+              </p>
+
+              <form method="POST" action="{{ url_for('ocr.upload_ocr') }}" enctype="multipart/form-data">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label text-cyan sub-font">Tournament *</label>
+                    <select name="tournament_id" class="form-select cyber-select" onchange="window.location.href='{{ url_for('ocr.upload_ocr') }}?tournament_id=' + this.value" required>
+                      {% for t in tournaments %}
+                        <option value="{{ t.id }}" {% if t.id == selected_tourney_id %}selected{% endif %}>{{ t.title }} ({{ t.game }})</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label text-cyan sub-font">Match Round *</label>
+                    <select name="match_id" class="form-select cyber-select" required>
+                      {% for m in matches %}
+                        <option value="{{ m.id }}">Match {{ m.match_number }} ({{ m.map_name }})</option>
+                      {% else %}
+                        <option value="">No matches created</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label text-cyan sub-font">Match Screenshot (.png, .jpg, .jpeg) *</label>
+                    <input type="file" name="screenshot" class="form-control cyber-input" accept="image/*" required>
+                  </div>
+                </div>
+
+                <div class="mt-4">
+                  <button type="submit" class="btn btn-cyber-cyan py-3 px-4 w-100">
+                    <i class="bi bi-cpu-fill me-2"></i>Process Screenshot with EasyOCR
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <!-- OCR Preview & Verification Table -->
+        <div class="glass-panel p-4 glass-panel-glow-purple">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <h5 class="brand-font text-white mb-1"><i class="bi bi-eye-fill text-pink me-2"></i>OCR Verification & Edit Table</h5>
+              <span class="text-muted small">Verify extracted team names, ranks, and kills. Make any manual corrections, then confirm.</span>
+            </div>
+            <button type="button" class="btn btn-cyber-outline btn-sm" onclick="addOcrRow()">
+              <i class="bi bi-plus-lg me-1"></i>Add Row
+            </button>
+          </div>
+
+          <form method="POST" action="{{ url_for('ocr.confirm_ocr_import') }}">
+            <input type="hidden" name="tournament_id" value="{{ selected_tourney_id }}">
+            <input type="hidden" name="match_id" value="{{ selected_match_id }}">
+
+            <div class="table-responsive mb-4">
+              <table class="table table-dark table-bordered align-middle">
+                <thead>
+                  <tr class="text-cyan sub-font text-center">
+                    <th style="width: 100px;">Rank #</th>
+                    <th>Extracted Team Name</th>
+                    <th style="width: 140px;">Kills</th>
+                    <th style="width: 80px;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="ocr-rows-container">
+                  {% for item in extracted_data %}
+                    <tr>
+                      <td>
+                        <input type="number" name="rank[]" class="form-control cyber-input text-center" value="{{ item.rank }}" required>
+                      </td>
+                      <td>
+                        <input type="text" name="team_name[]" class="form-control cyber-input" value="{{ item.team_name }}" required>
+                      </td>
+                      <td>
+                        <input type="number" name="kills[]" class="form-control cyber-input text-center" value="{{ item.kills }}" required>
+                      </td>
+                      <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-between">
+              <a href="{{ url_for('ocr.upload_ocr') }}" class="btn btn-secondary">Discard & Upload Again</a>
+              <button type="submit" class="btn btn-cyber-cyan py-2 px-4">
+                <i class="bi bi-check2-all me-1"></i>Confirm OCR & Update Leaderboard
+              </button>
+            </div>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

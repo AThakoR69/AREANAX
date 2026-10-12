@@ -1,0 +1,83 @@
+
+package com.example.myapplication
+
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Layout
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.gravity = Gravity.CENTER
+        layout.setPadding(40, 40, 40, 40)
+
+        // Username
+        val username = EditText(this)
+        username.hint = "Enter Username"
+
+        // Save Button
+        val save = Button(this)
+        save.text = "Save"
+
+        // Clear Button
+        val clear = Button(this)
+        clear.text = "Clear"
+
+        layout.addView(username)
+        layout.addView(save)
+        layout.addView(clear)
+
+        setContentView(layout)
+
+        // SharedPreferences
+        val preferences = getSharedPreferences(
+            "MyData",
+            MODE_PRIVATE
+        )
+
+        // Saved username show karvo
+        username.setText(
+            preferences.getString("username", "")
+        )
+
+        // Save
+        save.setOnClickListener {
+
+            val editor = preferences.edit()
+
+            editor.putString(
+                "username",
+                username.text.toString()
+            )
+
+            editor.apply()
+
+            Toast.makeText(
+                this,
+                "Data Saved",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        // Clear
+        clear.setOnClickListener {
+
+            preferences.edit().clear().apply()
+
+            username.setText("")
+
+            Toast.makeText(
+                this,
+                "Data Cleared",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+}
+

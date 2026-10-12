@@ -1,0 +1,78 @@
+
+package com.example.myapplication
+
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // First Screen
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.gravity = Gravity.CENTER
+        layout.setPadding(40, 40, 40, 40)
+
+        val number = EditText(this)
+        number.hint = "Enter Number"
+
+        val button = Button(this)
+        button.text = "Next"
+
+        layout.addView(number)
+        layout.addView(button)
+
+        setContentView(layout)
+
+        // Button Click
+        button.setOnClickListener {
+
+            val n = number.text.toString().toInt()
+
+            val intent = android.content.Intent(
+                this,
+                SecondActivity::class.java
+            )
+
+            // Number pass karvo
+            intent.putExtra("number", n)
+
+            startActivity(intent)
+        }
+    }
+}
+
+
+// Second Screen
+class SecondActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.setPadding(40, 40, 40, 40)
+
+        // Number receive karvo
+        val n = intent.getIntExtra("number", 0)
+
+        // List display karvi
+        for (i in 1..n) {
+
+            val item = TextView(this)
+            item.text = "Item $i"
+            item.textSize = 20f
+
+            layout.addView(item)
+        }
+
+        setContentView(layout)
+    }
+}
+
+<activity android:name=".SecondActivity" />   [  manifest ma application tag ma nakhvani]
+

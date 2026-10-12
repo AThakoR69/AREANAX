@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bgmi-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#854d0e"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#12161f" stroke="#eab308" stroke-width="1.5" stroke-opacity="0.5"/>
+  <g transform="translate(25, 22)">
+    <path d="M35 8 C18 8 10 22 8 38 C8 48 12 56 18 60 L52 60 C58 56 62 48 62 38 C60 22 52 8 35 8 Z" fill="url(#bgmi-grad)"/>
+    <path d="M15 32 L55 32 C57 32 58 34 57 36 L53 44 C52 46 50 47 48 47 L22 47 C20 47 18 46 17 44 L13 36 C12 34 13 32 15 32 Z" fill="#0d111a" stroke="#fde047" stroke-width="1.5"/>
+    <circle cx="35" cy="20" r="5" fill="none" stroke="#0d111a" stroke-width="1.5"/>
+    <line x1="35" y1="12" x2="35" y2="17" stroke="#0d111a" stroke-width="1.5"/>
+    <line x1="35" y1="23" x2="35" y2="28" stroke="#0d111a" stroke-width="1.5"/>
+    <line x1="27" y1="20" x2="32" y2="20" stroke="#0d111a" stroke-width="1.5"/>
+    <line x1="38" y1="20" x2="43" y2="20" stroke="#0d111a" stroke-width="1.5"/>
+  </g>
+</svg>

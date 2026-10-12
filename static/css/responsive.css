@@ -1,0 +1,140 @@
+/* ==========================================================================
+   ArenaX — Professional Responsive Layout & Mobile Breakpoints
+   ========================================================================== */
+
+@media (max-width: 991.98px) {
+  .admin-wrapper {
+    flex-direction: column;
+  }
+  
+  .admin-sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 1rem;
+  }
+  
+  .sidebar-menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem 0;
+  }
+  
+  .sidebar-menu li a {
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+    border-radius: var(--radius-sm);
+    border-left: none !important;
+  }
+
+  .stat-number {
+    font-size: 1.75rem;
+  }
+  
+  .lobby-capacity-display {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .capacity-card {
+    min-width: 100% !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ax-brand {
+    font-size: 1.25rem;
+  }
+  
+  .leaderboard-table thead {
+    display: none;
+  }
+  
+  .leaderboard-table tbody tr {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+  }
+  
+  .leaderboard-table tbody tr td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none !important;
+    padding: 0.5rem 0.75rem;
+  }
+  
+  .hero-title {
+    font-size: 1.75rem !important;
+  }
+  
+  .game-icon-card {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .hero-section {
+    padding: 3rem 0 2rem;
+  }
+  
+  .clock-widget {
+    display: none !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .hero-title {
+    font-size: 1.5rem !important;
+  }
+  
+  .stat-number {
+    font-size: 1.5rem;
+  }
+  
+  .game-cover-placeholder {
+    height: 140px !important;
+  }
+  
+  .game-cover-placeholder img {
+    width: 60px !important;
+    height: 60px !important;
+  }
+  
+  .btn-primary, .btn-secondary, .btn-outline {
+    padding: 0.625rem 1.25rem;
+    font-size: 0.85rem;
+  }
+  
+  .lobby-capacity-display .row {
+    flex-direction: column;
+  }
+  
+  .capacity-card {
+    min-width: 100% !important;
+    margin-bottom: 0.5rem;
+  }
+}
+
+@media (max-width: 375px) {
+  .ax-brand {
+    font-size: 1.1rem;
+  }
+  
+  .hero-title {
+    font-size: 1.25rem !important;
+  }
+  
+  .nav-link {
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.85rem !important;
+  }
+  
+  .btn-primary, .btn-secondary, .btn-outline {
+    width: 100%;
+    margin-bottom: 0.5rem;
+  }
+}

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArenaX Admin — Operations Control Center</title>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+  <div class="app-background"></div>
+
+  <div class="admin-wrapper">
+    <!-- Sidebar -->
+    {% include 'layout/sidebar.html' %}
+
+    <!-- Admin Main Content -->
+    <div class="admin-content">
+      <!-- Topbar -->
+      <div class="admin-topbar">
+        <div>
+          <h4 class="brand-font mb-0 text-primary">OPERATIONS DASHBOARD</h4>
+          <span class="text-secondary small">Welcome back, {{ session.get('admin_username') }} ({{ session.get('admin_role') }})</span>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('admin.add_tournament') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>New Tournament
+          </a>
+          <a href="{{ url_for('excel.upload_scores') }}" class="btn btn-cyber-purple btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Import Scores
+          </a>
+        </div>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-panel text-white border-{{ category }}" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <!-- Metric Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-3">
+          <div class="glass-panel stat-card glass-panel-glow-cyan">
+            <div class="stat-number text-cyan">{{ total_users }}</div>
+            <div class="stat-label">Registered Players</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-panel stat-card glass-panel-glow-purple">
+            <div class="stat-number text-purple">{{ total_tournaments }}</div>
+            <div class="stat-label">Total Tournaments</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-panel stat-card glass-panel-glow-cyan">
+            <div class="stat-number text-pink">{{ total_teams }}</div>
+            <div class="stat-label">Active Squads</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-panel stat-card glass-panel-glow-purple">
+            <div class="stat-number text-green">{{ total_matches }}</div>
+            <div class="stat-label">Matches Scheduled</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Recent Tournaments -->
+        <div class="col-lg-7">
+          <div class="glass-panel p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="brand-font text-white mb-0"><i class="bi bi-trophy text-cyan me-2"></i>Recent Tournaments</h5>
+              <a href="{{ url_for('admin.tournaments') }}" class="btn btn-cyber-outline btn-sm">View All</a>
+            </div>
+
+            <div class="table-responsive">
+              <table class="admin-table table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Game</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for t in recent_tournaments %}
+                    <tr>
+                      <td class="fw-bold text-white">{{ t.title }}</td>
+                      <td><span class="badge bg-dark border border-secondary text-cyan">{{ t.game }}</span></td>
+                      <td class="text-muted small">{{ t.match_date }}</td>
+                      <td>
+                        <span class="badge {% if t.status == 'Ongoing' %}bg-danger{% elif t.status == 'Upcoming' %}bg-info{% else %}bg-secondary{% endif %}">
+                          {{ t.status }}
+                        </span>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Registered Teams -->
+        <div class="col-lg-5">
+          <div class="glass-panel p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="brand-font text-white mb-0"><i class="bi bi-people text-pink me-2"></i>Latest Registrations</h5>
+              <a href="{{ url_for('admin.teams') }}" class="btn btn-cyber-outline btn-sm">View All</a>
+            </div>
+
+            <div class="list-group list-group-flush bg-transparent">
+              {% for tm in recent_teams %}
+                <div class="list-group-item bg-dark border-secondary border-opacity-50 text-white d-flex justify-content-between align-items-center py-2 px-3 mb-2 rounded">
+                  <div>
+                    <strong class="text-white">{{ tm.team_name }}</strong>
+                    <small class="d-block text-muted">Cap: {{ tm.leader_name }} | {{ tm.tournament_title[:20] }}...</small>
+                  </div>
+                  <span class="badge bg-success">Approved</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

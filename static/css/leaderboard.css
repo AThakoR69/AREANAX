@@ -1,0 +1,97 @@
+/* ==========================================================================
+   ArenaX — Leaderboard & Standings CSS (Refined & Clean)
+   ========================================================================== */
+
+.leaderboard-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+}
+
+.leaderboard-table thead th {
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  letter-spacing: 1.2px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+}
+
+.leaderboard-table tbody tr {
+  background: rgba(15, 20, 36, 0.85);
+  transition: all 0.2s ease;
+  border-radius: 8px;
+}
+
+.leaderboard-table tbody tr td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  font-family: var(--font-sub);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.leaderboard-table tbody tr td:first-child {
+  border-left: 1px solid rgba(255, 255, 255, 0.04);
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+.leaderboard-table tbody tr td:last-child {
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+.leaderboard-table tbody tr:hover {
+  background: rgba(24, 32, 56, 0.95);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+/* Podium Rank Badges */
+.rank-badge {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.rank-1 {
+  background: linear-gradient(135deg, #eab308, #ca8a04);
+  color: #080b16;
+  box-shadow: 0 2px 10px rgba(234, 179, 8, 0.3);
+}
+
+.rank-2 {
+  background: linear-gradient(135deg, #cbd5e1, #94a3b8);
+  color: #080b16;
+  box-shadow: 0 2px 10px rgba(203, 213, 225, 0.25);
+}
+
+.rank-3 {
+  background: linear-gradient(135deg, #b45309, #78350f);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(180, 83, 9, 0.25);
+}
+
+.rank-other {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+}
+
+.total-points-badge {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--neon-cyan);
+}
