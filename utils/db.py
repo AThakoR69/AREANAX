@@ -591,6 +591,166 @@ def ensure_database_schema():
         except Exception as e:
             error_logger.warning(f"Could not verify game_banners table: {e}")
 
+        # 33. support_tickets table for Support & Dispute Management System
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS support_tickets (
+                    ticket_id INT(11) NOT NULL AUTO_INCREMENT,
+                    ticket_code VARCHAR(30) NOT NULL,
+                    user_id INT(11) NOT NULL,
+                    tournament_id INT(11) DEFAULT NULL,
+                    category VARCHAR(100) NOT NULL,
+                    subject VARCHAR(200) NOT NULL,
+                    description TEXT NOT NULL,
+                    attachment VARCHAR(255) DEFAULT NULL,
+                    status ENUM('Open', 'In Progress', 'Resolved', 'Closed') NOT NULL DEFAULT 'Open',
+                    admin_reply TEXT DEFAULT NULL,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    resolved_at DATETIME DEFAULT NULL,
+                    PRIMARY KEY (ticket_id),
+                    UNIQUE KEY uq_support_ticket_code (ticket_code),
+                    KEY idx_support_user (user_id),
+                    KEY idx_support_tournament (tournament_id),
+                    KEY idx_support_status (status),
+                    KEY idx_support_created (created_at),
+                    CONSTRAINT fk_support_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                    CONSTRAINT fk_support_tournament FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE SET NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not verify support_tickets table: {e}")
+
+        # 34. notifications.link column for clickable complaint/resource links (Support Part 4)
+        if table_exists("notifications") and not column_exists("notifications", "link"):
+            try:
+                cursor.execute("ALTER TABLE notifications ADD COLUMN link VARCHAR(255) DEFAULT NULL AFTER type")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add link column to notifications: {e}")
+
+        # 35. Support FAQ entry (Support Part 4 - safe idempotent insert)
+        if table_exists("faqs"):
+            try:
+                faq_q = "How can I report an issue or dispute?"
+                faq_a = (
+                    "Players can submit complaints related to match results, incorrect leaderboard points, "
+                    "payment issues, or tournament registration problems through the ArenaX Support & Dispute System. "
+                    "Our admin team will review the submitted complaint and take appropriate action to resolve the issue."
+                )
+                cursor.execute("SELECT id FROM faqs WHERE question = %s LIMIT 1", (faq_q,))
+                if not cursor.fetchone():
+                    cursor.execute("SELECT COALESCE(MAX(display_order), 0) + 1 FROM faqs")
+                    next_order = cursor.fetchone()[0]
+                    cursor.execute(
+                        "INSERT INTO faqs (question, answer, display_order) VALUES (%s, %s, %s)",
+                        (faq_q, faq_a, next_order),
+                    )
+                    conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not insert support FAQ: {e}")
+
+        # 36. Single Active Session tokens on users and admins
+        if table_exists("users") and not column_exists("users", "active_session_token"):
+            try:
+                cursor.execute("ALTER TABLE users ADD COLUMN active_session_token VARCHAR(128) DEFAULT NULL AFTER status")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add active_session_token to users: {e}")
+
+        if table_exists("admins") and not column_exists("admins", "active_session_token"):
+            try:
+                cursor.execute("ALTER TABLE admins ADD COLUMN active_session_token VARCHAR(128) DEFAULT NULL AFTER status")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add active_session_token to admins: {e}")
+
+        # 37. Server-side last_activity_at for 30-minute inactivity timeout
+        if table_exists("users") and not column_exists("users", "last_activity_at"):
+            try:
+                cursor.execute("ALTER TABLE users ADD COLUMN last_activity_at DATETIME DEFAULT NULL AFTER active_session_token")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add last_activity_at to users: {e}")
+
+        if table_exists("admins") and not column_exists("admins", "last_activity_at"):
+            try:
+                cursor.execute("ALTER TABLE admins ADD COLUMN last_activity_at DATETIME DEFAULT NULL AFTER active_session_token")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add last_activity_at to admins: {e}")
+
+        # 38. login_attempts table for brute-force rate limiting
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS login_attempts (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    identifier VARCHAR(150) NOT NULL,
+                    ip_address VARCHAR(45) NOT NULL,
+                    attempts INT NOT NULL DEFAULT 0,
+                    locked_until DATETIME DEFAULT NULL,
+                    last_attempt_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_login_attempt (identifier, ip_address),
+                    INDEX idx_login_locked (locked_until)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not verify login_attempts table: {e}")
+
+        # 39. Tournament-wise Support & Dispute Assignment + History (Part 1)
+        if table_exists("support_tickets"):
+            if not column_exists("support_tickets", "assigned_admin_id"):
+                try:
+                    cursor.execute("ALTER TABLE support_tickets ADD COLUMN assigned_admin_id INT(11) DEFAULT NULL AFTER tournament_id")
+                    cursor.execute("ALTER TABLE support_tickets ADD INDEX idx_st_assigned_admin (assigned_admin_id)")
+                    cursor.execute("ALTER TABLE support_tickets ADD CONSTRAINT fk_st_assigned_admin FOREIGN KEY (assigned_admin_id) REFERENCES admins(id) ON DELETE SET NULL")
+                    conn.commit()
+                except Exception as e:
+                    error_logger.warning(f"Could not add assigned_admin_id to support_tickets: {e}")
+
+            if not column_exists("support_tickets", "assignment_status"):
+                try:
+                    cursor.execute("ALTER TABLE support_tickets ADD COLUMN assignment_status ENUM('Assigned', 'Unassigned', 'Main Admin') NOT NULL DEFAULT 'Unassigned' AFTER assigned_admin_id")
+                    cursor.execute("UPDATE support_tickets SET assignment_status = 'Assigned' WHERE assigned_admin_id IS NOT NULL")
+                    conn.commit()
+                except Exception as e:
+                    error_logger.warning(f"Could not add assignment_status to support_tickets: {e}")
+
+            if not column_exists("support_tickets", "assigned_at"):
+                try:
+                    cursor.execute("ALTER TABLE support_tickets ADD COLUMN assigned_at DATETIME DEFAULT NULL AFTER assignment_status")
+                    conn.commit()
+                except Exception as e:
+                    error_logger.warning(f"Could not add assigned_at to support_tickets: {e}")
+
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS support_ticket_history (
+                    id INT(11) NOT NULL AUTO_INCREMENT,
+                    ticket_id INT(11) NOT NULL,
+                    changed_by_admin_id INT(11) DEFAULT NULL,
+                    changed_by_admin_name VARCHAR(100) DEFAULT NULL,
+                    old_status VARCHAR(30) DEFAULT NULL,
+                    new_status VARCHAR(30) DEFAULT NULL,
+                    old_assigned_admin_id INT(11) DEFAULT NULL,
+                    new_assigned_admin_id INT(11) DEFAULT NULL,
+                    old_assigned_admin_name VARCHAR(100) DEFAULT NULL,
+                    new_assigned_admin_name VARCHAR(100) DEFAULT NULL,
+                    note TEXT DEFAULT NULL,
+                    changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (id),
+                    KEY fk_sth_admin (changed_by_admin_id),
+                    KEY idx_sth_ticket (ticket_id),
+                    CONSTRAINT fk_sth_admin FOREIGN KEY (changed_by_admin_id) REFERENCES admins(id) ON DELETE SET NULL,
+                    CONSTRAINT fk_sth_ticket FOREIGN KEY (ticket_id) REFERENCES support_tickets(ticket_id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not verify support_ticket_history table: {e}")
+
         cursor.close()
         conn.close()
         app_logger.info("Database schema verification and auto-migration completed successfully.")

@@ -6,7 +6,13 @@ from werkzeug.security import generate_password_hash
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, current_app
 from models import User
 from utils.validation import validate_email, validate_password_strength
-from utils.helper import create_user_notification
+from utils.helper import (
+    create_user_notification,
+    is_safe_redirect_url,
+    check_login_rate_limit,
+    record_failed_login,
+    clear_login_attempts,
+)
 from utils.logger import app_logger
 from utils.db import query_db, execute_db
 from utils.mail import send_otp_email
@@ -14,6 +20,21 @@ from config import Config
 import requests as http_requests
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def _start_user_session(user_id: int, name: str, email: str, role: str = "player", permanent: bool = True):
+    """Initialize an authenticated player session (allows multi-device login) with inactivity timestamp."""
+    import time
+    raw_token = secrets.token_urlsafe(48)
+    User.set_active_session(user_id, raw_token)
+    session.clear()
+    session.permanent = bool(permanent)
+    session["user_id"] = user_id
+    session["user_name"] = name
+    session["user_email"] = email
+    session["user_role"] = role or "player"
+    session["session_token"] = raw_token
+    session["last_activity"] = int(time.time())
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
@@ -187,12 +208,13 @@ def verify_email():
             if existing:
                 execute_db("UPDATE users SET is_verified = 1 WHERE id = %s", (existing["id"],))
                 execute_db("DELETE FROM email_verifications WHERE id = %s", (pending["id"],))
-                session.clear()
-                session.permanent = True
-                session["user_id"] = existing["id"]
-                session["user_name"] = existing["name"]
-                session["user_email"] = existing["email"]
-                session["user_role"] = existing.get("role", "player")
+                _start_user_session(
+                    existing["id"],
+                    existing["name"],
+                    existing["email"],
+                    existing.get("role", "player"),
+                    permanent=True,
+                )
                 flash(f"Welcome to ArenaX, {existing['name']}! Your account is verified and active.", "success")
                 return redirect(url_for("user.dashboard"))
 
@@ -215,13 +237,8 @@ def verify_email():
                 "success"
             )
 
-            # Clear session to prevent fixation and set verified session
-            session.clear()
-            session.permanent = True
-            session["user_id"] = user_id
-            session["user_name"] = pending["name"]
-            session["user_email"] = email
-            session["user_role"] = "player"
+            # Clear session to prevent fixation and set verified single active session
+            _start_user_session(user_id, pending["name"], email, "player", permanent=True)
 
             flash(f"Email verified successfully! Welcome to ArenaX, {pending['name']}.", "success")
             return redirect(url_for("user.dashboard"))
@@ -299,8 +316,16 @@ def login():
             flash("Email and password are required.", "danger")
             return render_template("login.html", email=email)
 
+        client_ip = request.remote_addr or "0.0.0.0"
+        is_locked, rem_secs = check_login_rate_limit(email, client_ip)
+        if is_locked:
+            mins = max(1, (rem_secs + 59) // 60)
+            flash(f"Too many failed login attempts. Please wait {mins} minute(s) before trying again.", "danger")
+            return render_template("login.html", email=email), 429
+
         user = User.get_by_email(email)
         if not user:
+            record_failed_login(email, client_ip)
             flash("Invalid email or password credentials.", "danger")
             return render_template("login.html", email=email)
         
@@ -309,6 +334,7 @@ def login():
             return render_template("login.html", email=email)
         
         if not User.verify_password(user["password_hash"], password):
+            record_failed_login(email, client_ip)
             flash("Invalid email or password credentials.", "danger")
             return render_template("login.html", email=email)
 
@@ -317,17 +343,21 @@ def login():
             flash("This account has been suspended. Please contact tournament support.", "danger")
             return render_template("login.html", email=email)
 
-        # Set session (prevent fixation by clearing before assigning)
-        session.clear()
-        session.permanent = bool(remember)
-        session["user_id"] = user["id"]
-        session["user_name"] = user["name"]
-        session["user_email"] = user["email"]
-        session["user_role"] = user.get("role", "player")
+        clear_login_attempts(email, client_ip)
+
+        # Set single active session (prevent fixation & invalidate prior devices)
+        _start_user_session(
+            user["id"],
+            user["name"],
+            user["email"],
+            user.get("role", "player"),
+            permanent=bool(remember),
+        )
 
         flash(f"Welcome back, {user['name']}!", "success")
         next_url = request.args.get("next")
-        return redirect(next_url or url_for("user.dashboard"))
+        safe_next = next_url if is_safe_redirect_url(next_url) else None
+        return redirect(safe_next or url_for("user.dashboard"))
 
     return render_template("login.html")
 
@@ -335,6 +365,9 @@ def login():
 @auth_bp.route("/logout")
 def logout():
     user_name = session.get("user_name", "Player")
+    user_id = session.get("user_id")
+    if user_id:
+        User.clear_active_session(user_id, session.get("session_token"))
     session.clear()
     flash(f"Goodbye, {user_name}. You have been securely logged out.", "info")
     return redirect(url_for("auth.login"))
@@ -385,12 +418,13 @@ def _complete_google_login(user_info):
         if google_sub and not user.get("google_id"):
             User.link_google_account(user["id"], google_sub)
 
-        session.clear()
-        session.permanent = True
-        session["user_id"] = user["id"]
-        session["user_name"] = user["name"]
-        session["user_email"] = user["email"]
-        session["user_role"] = user.get("role", "player")
+        _start_user_session(
+            user["id"],
+            user["name"],
+            user["email"],
+            user.get("role", "player"),
+            permanent=True,
+        )
 
         flash(f"Welcome back, {user['name']}! Signed in with Google.", "success")
         return redirect(url_for("user.dashboard"))
@@ -413,12 +447,7 @@ def _complete_google_login(user_info):
         "info",
     )
 
-    session.clear()
-    session.permanent = True
-    session["user_id"] = user_id
-    session["user_name"] = name
-    session["user_email"] = email
-    session["user_role"] = "player"
+    _start_user_session(user_id, name, email, "player", permanent=True)
 
     flash(
         f"Welcome to ArenaX, {name}! Your account has been created with Google. Explore tournaments and complete your profile in settings.",

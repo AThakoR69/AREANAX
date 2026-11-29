@@ -15,9 +15,12 @@
           Email: <span style="color:var(--text-secondary);">{{ user.email }}</span>
         </p>
       </div>
-      <div class="col-md-4 text-md-end mt-3 mt-md-0">
-        <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-primary btn-sm me-2">
+      <div class="col-md-4 text-md-end mt-3 mt-md-0 d-flex flex-wrap justify-content-md-end gap-2">
+        <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-primary btn-sm">
           <i class="bi bi-plus-circle me-1"></i>Join Tournament
+        </a>
+        <a href="{{ url_for('support.support_page') }}" class="btn btn-outline btn-sm" style="border-color: rgba(0, 240, 255, 0.45); color: var(--color-cyan);">
+          <i class="bi bi-headset me-1"></i>Support &amp; Disputes
         </a>
         <a href="{{ url_for('profile.profile_settings') }}" class="btn btn-outline btn-sm">
           <i class="bi bi-gear me-1"></i>Settings

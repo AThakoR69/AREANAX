@@ -1,4 +1,6 @@
 import os
+import hashlib
+import hmac
 from config import Config
 from utils.db import query_db, execute_db, execute_many_db, get_db_cursor
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -89,6 +91,50 @@ class User:
     def count():
         res = query_db("SELECT COUNT(id) as count FROM users", one=True)
         return res["count"] if res else 0
+
+    @staticmethod
+    def _hash_session_token(raw_token: str) -> str:
+        return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def set_active_session(user_id: int, raw_token: str):
+        token_hash = User._hash_session_token(raw_token)
+        execute_db(
+            "UPDATE users SET active_session_token = %s, last_activity_at = NOW() WHERE id = %s",
+            (token_hash, user_id),
+        )
+
+    @staticmethod
+    def clear_active_session(user_id: int, raw_token: str = None):
+        if raw_token:
+            token_hash = User._hash_session_token(raw_token)
+            execute_db(
+                "UPDATE users SET active_session_token = NULL, last_activity_at = NULL WHERE id = %s AND active_session_token = %s",
+                (user_id, token_hash),
+            )
+        else:
+            execute_db("UPDATE users SET active_session_token = NULL, last_activity_at = NULL WHERE id = %s", (user_id,))
+
+    @staticmethod
+    def check_and_touch_session(user_id: int, raw_token: str = None, timeout_seconds: int = 1800, touch: bool = True, session_last_activity: int = None) -> str:
+        import time
+        row = query_db(
+            "SELECT status FROM users WHERE id = %s",
+            (user_id,),
+            one=True,
+        )
+        if not row or row.get("status") in ("banned", "suspended"):
+            return "displaced"
+
+        now_ts = int(time.time())
+        if session_last_activity is not None:
+            if (now_ts - int(session_last_activity)) > int(timeout_seconds):
+                return "expired"
+        return "ok"
+
+    @staticmethod
+    def verify_active_session(user_id: int, raw_token: str = None) -> bool:
+        return User.check_and_touch_session(user_id, raw_token, touch=False) == "ok"
 
 
 class Admin:
@@ -228,6 +274,46 @@ class Admin:
     @staticmethod
     def update_status(admin_id: int, status: str):
         execute_db("UPDATE admins SET status = %s WHERE id = %s", (status, admin_id))
+
+    @staticmethod
+    def set_active_session(admin_id: int, raw_token: str):
+        token_hash = User._hash_session_token(raw_token)
+        execute_db(
+            "UPDATE admins SET active_session_token = %s, last_activity_at = NOW() WHERE id = %s",
+            (token_hash, admin_id),
+        )
+
+    @staticmethod
+    def clear_active_session(admin_id: int, raw_token: str = None):
+        if raw_token:
+            token_hash = User._hash_session_token(raw_token)
+            execute_db(
+                "UPDATE admins SET active_session_token = NULL, last_activity_at = NULL WHERE id = %s AND active_session_token = %s",
+                (admin_id, token_hash),
+            )
+        else:
+            execute_db("UPDATE admins SET active_session_token = NULL, last_activity_at = NULL WHERE id = %s", (admin_id,))
+
+    @staticmethod
+    def check_and_touch_session(admin_id: int, raw_token: str = None, timeout_seconds: int = 1800, touch: bool = True, session_last_activity: int = None) -> str:
+        import time
+        row = query_db(
+            "SELECT status FROM admins WHERE id = %s",
+            (admin_id,),
+            one=True,
+        )
+        if not row or row.get("status") == "inactive":
+            return "displaced"
+
+        now_ts = int(time.time())
+        if session_last_activity is not None:
+            if (now_ts - int(session_last_activity)) > int(timeout_seconds):
+                return "expired"
+        return "ok"
+
+    @staticmethod
+    def verify_active_session(admin_id: int, raw_token: str = None) -> bool:
+        return Admin.check_and_touch_session(admin_id, raw_token, touch=False) == "ok"
 
     @staticmethod
     def update_role(admin_id: int, role: str):
@@ -1546,5 +1632,536 @@ class GameBanner:
         if game_key not in GameBanner.DEFAULT_BANNERS:
             raise ValueError(f"Unsupported game key: {game_key}")
         execute_db("DELETE FROM game_banners WHERE game_key = %s", (game_key,))
+
+
+class SupportTicket:
+    """Support & Dispute Management Ticket Model with Tournament-wise Admin Assignment & History."""
+
+    CATEGORIES = (
+        "Match Result Dispute",
+        "Incorrect Leaderboard Points",
+        "Tournament Registration Issue",
+        "Room ID / Password Issue",
+        "Payment / Entry Fee Issue",
+        "Player / Team Complaint",
+        "Account / Login Issue",
+        "Website / Technical Issue",
+        "Other",
+    )
+
+    LEGACY_CATEGORY_ALIASES = {
+        "Match Result Issue": "Match Result Dispute",
+    }
+
+    ALLOWED_STATUSES = ("Open", "In Progress", "Resolved", "Closed")
+    DISPLAY_STATUSES = ("Pending", "Under Review", "Resolved", "Rejected")
+    ASSIGNMENT_STATUSES = ("Assigned", "Unassigned", "Main Admin")
+    STATUS_MAP = {
+        "Pending": "Open",
+        "Open": "Open",
+        "Under Review": "In Progress",
+        "In Progress": "In Progress",
+        "Resolved": "Resolved",
+        "Rejected": "Closed",
+        "Closed": "Closed",
+    }
+    DISPLAY_STATUS_MAP = {
+        "Open": "Pending",
+        "In Progress": "Under Review",
+        "Resolved": "Resolved",
+        "Closed": "Rejected",
+    }
+
+    @staticmethod
+    def normalize_category(category: str) -> str:
+        cat = (category or "").strip()
+        return SupportTicket.LEGACY_CATEGORY_ALIASES.get(cat, cat)
+
+    @staticmethod
+    def normalize_status(status: str) -> str:
+        return SupportTicket.STATUS_MAP.get((status or "").strip(), "")
+
+    @staticmethod
+    def display_status(status: str) -> str:
+        return SupportTicket.DISPLAY_STATUS_MAP.get((status or "").strip(), status or "Pending")
+
+    @staticmethod
+    def generate_ticket_code(ticket_id: int, year: int = None) -> str:
+        target_year = year or datetime.now().year
+        return f"AX-{target_year}-{int(ticket_id):05d}"
+
+    @staticmethod
+    def resolve_assignee(tournament_id: int = None) -> tuple[int | None, str]:
+        """
+        Determine responsible admin for a ticket:
+        1. Tournament ticket -> active assigned tournament admin (who can manage that game).
+        2. Tournament with no assigned admin -> (None, 'Unassigned') for Main Admin.
+        3. General ticket (no tournament_id) -> primary active Super Admin ('Main Admin').
+        """
+        if tournament_id:
+            tourney = query_db("SELECT id, game FROM tournaments WHERE id = %s", (int(tournament_id),), one=True)
+            if tourney:
+                candidates = query_db(
+                    """
+                    SELECT a.id, a.role
+                    FROM admin_tournament_assignments ata
+                    JOIN admins a ON a.id = ata.admin_id
+                    WHERE ata.tournament_id = %s AND a.status = 'active' AND a.role != 'superadmin'
+                    ORDER BY ata.id ASC
+                    """,
+                    (int(tournament_id),),
+                ) or []
+                for cand in candidates:
+                    if Admin.can_manage_game(cand["id"], cand["role"], tourney.get("game")):
+                        return cand["id"], "Assigned"
+            return None, "Unassigned"
+
+        main_admin = query_db(
+            "SELECT id FROM admins WHERE role = 'superadmin' AND status = 'active' ORDER BY id ASC LIMIT 1",
+            one=True,
+        )
+        if main_admin:
+            return main_admin["id"], "Main Admin"
+        return None, "Unassigned"
+
+    @staticmethod
+    def record_history(
+        ticket_id: int,
+        event_type: str = None,
+        old_status: str = None,
+        new_status: str = None,
+        old_admin_id: int = None,
+        new_admin_id: int = None,
+        changed_by_admin_id: int = None,
+        note: str = None,
+    ):
+        def _admin_name(aid):
+            if not aid:
+                return None
+            row = query_db("SELECT username FROM admins WHERE id = %s", (int(aid),), one=True)
+            return row["username"] if row else None
+
+        full_note = f"[{event_type}] {note}" if event_type and note else (note or event_type)
+        execute_db(
+            """
+            INSERT INTO support_ticket_history (
+                ticket_id, changed_by_admin_id, changed_by_admin_name,
+                old_status, new_status,
+                old_assigned_admin_id, new_assigned_admin_id,
+                old_assigned_admin_name, new_assigned_admin_name,
+                note
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (
+                ticket_id,
+                changed_by_admin_id,
+                _admin_name(changed_by_admin_id),
+                old_status,
+                new_status,
+                old_admin_id,
+                new_admin_id,
+                _admin_name(old_admin_id),
+                _admin_name(new_admin_id),
+                full_note,
+            ),
+        )
+
+    @staticmethod
+    def get_history(ticket_id: int) -> list:
+        return (
+            query_db(
+                """
+                SELECT h.*,
+                       COALESCE(h.old_assigned_admin_name, oa.username) AS old_admin_name,
+                       COALESCE(h.new_assigned_admin_name, na.username) AS new_admin_name,
+                       COALESCE(h.changed_by_admin_name, ca.username) AS changed_by_admin_name
+                FROM support_ticket_history h
+                LEFT JOIN admins oa ON oa.id = h.old_assigned_admin_id
+                LEFT JOIN admins na ON na.id = h.new_assigned_admin_id
+                LEFT JOIN admins ca ON ca.id = h.changed_by_admin_id
+                WHERE h.ticket_id = %s
+                ORDER BY h.changed_at ASC, h.id ASC
+                """,
+                (ticket_id,),
+            )
+            or []
+        )
+
+    @staticmethod
+    def create(
+        user_id: int,
+        category: str,
+        subject: str,
+        description: str,
+        tournament_id: int = None,
+        attachment: str = None,
+    ) -> dict:
+        import uuid
+        norm_cat = SupportTicket.normalize_category(category)
+        assigned_admin_id, assignment_status = SupportTicket.resolve_assignee(tournament_id)
+        temp_code = f"TMP-{uuid.uuid4().hex[:20]}"
+
+        with get_db_cursor(commit=True) as (cursor, _):
+            cursor.execute(
+                """
+                INSERT INTO support_tickets (
+                    ticket_code, user_id, tournament_id, assigned_admin_id,
+                    assignment_status, assigned_at, category,
+                    subject, description, attachment, status
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Open')
+                """,
+                (
+                    temp_code,
+                    user_id,
+                    tournament_id,
+                    assigned_admin_id,
+                    assignment_status,
+                    datetime.now() if assigned_admin_id else None,
+                    norm_cat,
+                    subject.strip(),
+                    description.strip(),
+                    attachment,
+                ),
+            )
+            ticket_id = cursor.lastrowid
+            ticket_code = SupportTicket.generate_ticket_code(ticket_id)
+            cursor.execute(
+                "UPDATE support_tickets SET ticket_code = %s WHERE ticket_id = %s",
+                (ticket_code, ticket_id),
+            )
+
+        SupportTicket.record_history(
+            ticket_id=ticket_id,
+            event_type="Created",
+            new_status="Pending",
+            new_admin_id=assigned_admin_id,
+            note=f"Ticket created ({assignment_status})",
+        )
+        if assigned_admin_id:
+            SupportTicket.record_history(
+                ticket_id=ticket_id,
+                event_type="Assigned",
+                new_admin_id=assigned_admin_id,
+                note=f"Auto-assigned ({assignment_status})",
+            )
+        return SupportTicket.get_by_id(ticket_id)
+
+    @staticmethod
+    def get_by_user(user_id: int) -> list:
+        return (
+            query_db(
+                """
+                SELECT st.*, t.title AS tournament_title, t.game AS tournament_game,
+                       aa.username AS assigned_admin_name
+                FROM support_tickets st
+                LEFT JOIN tournaments t ON t.id = st.tournament_id
+                LEFT JOIN admins aa ON aa.id = st.assigned_admin_id
+                WHERE st.user_id = %s
+                ORDER BY st.created_at DESC, st.ticket_id DESC
+                """,
+                (user_id,),
+            )
+            or []
+        )
+
+    @staticmethod
+    def get_by_id(ticket_id: int):
+        return query_db(
+            """
+            SELECT st.*,
+                   u.name AS user_name,
+                   u.email AS user_email,
+                   u.in_game_uid AS user_uid,
+                   t.title AS tournament_title,
+                   t.game AS tournament_game,
+                   aa.username AS assigned_admin_name,
+                   aa.role AS assigned_admin_role
+            FROM support_tickets st
+            JOIN users u ON u.id = st.user_id
+            LEFT JOIN tournaments t ON t.id = st.tournament_id
+            LEFT JOIN admins aa ON aa.id = st.assigned_admin_id
+            WHERE st.ticket_id = %s
+            """,
+            (ticket_id,),
+            one=True,
+        )
+
+    @staticmethod
+    def get_by_code(ticket_code: str):
+        return query_db(
+            """
+            SELECT st.*,
+                   u.name AS user_name,
+                   u.email AS user_email,
+                   t.title AS tournament_title,
+                   t.game AS tournament_game,
+                   aa.username AS assigned_admin_name,
+                   aa.role AS assigned_admin_role
+            FROM support_tickets st
+            JOIN users u ON u.id = st.user_id
+            LEFT JOIN tournaments t ON t.id = st.tournament_id
+            LEFT JOIN admins aa ON aa.id = st.assigned_admin_id
+            WHERE st.ticket_code = %s
+            """,
+            (ticket_code.strip(),),
+            one=True,
+        )
+
+    @staticmethod
+    def can_admin_access(admin_id: int, admin_role: str, ticket: dict) -> bool:
+        if not ticket or not admin_id:
+            return False
+        if admin_role == "superadmin":
+            return True
+        if ticket.get("assigned_admin_id") and int(ticket["assigned_admin_id"]) == int(admin_id):
+            return True
+        if ticket.get("tournament_id"):
+            return AdminAssignment.can_manage_tournament(admin_id, admin_role, int(ticket["tournament_id"]))
+        return False
+
+    @staticmethod
+    def _admin_scope_clause(admin_id: int = None, admin_role: str = "superadmin") -> tuple[str, list]:
+        if not admin_id or admin_role == "superadmin":
+            return "", []
+        assigned_t_ids = AdminAssignment.get_assigned_tournament_ids(admin_id)
+        if assigned_t_ids:
+            placeholders = ",".join(["%s"] * len(assigned_t_ids))
+            return f" AND (st.assigned_admin_id = %s OR st.tournament_id IN ({placeholders}))", [admin_id, *assigned_t_ids]
+        return " AND st.assigned_admin_id = %s", [admin_id]
+
+    @staticmethod
+    def get_stats(admin_id: int = None, admin_role: str = "superadmin") -> dict:
+        scope_sql, scope_params = SupportTicket._admin_scope_clause(admin_id, admin_role)
+        row = query_db(
+            f"""
+            SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN st.status = 'Open' THEN 1 ELSE 0 END) AS pending,
+                SUM(CASE WHEN st.status = 'In Progress' THEN 1 ELSE 0 END) AS under_review,
+                SUM(CASE WHEN st.status = 'Resolved' THEN 1 ELSE 0 END) AS resolved,
+                SUM(CASE WHEN st.status = 'Closed' THEN 1 ELSE 0 END) AS rejected,
+                SUM(CASE WHEN st.assignment_status = 'Unassigned' THEN 1 ELSE 0 END) AS unassigned
+            FROM support_tickets st
+            WHERE 1=1 {scope_sql}
+            """,
+            tuple(scope_params) if scope_params else None,
+            one=True,
+        ) or {}
+        return {
+            "total": int(row.get("total") or 0),
+            "pending": int(row.get("pending") or 0),
+            "under_review": int(row.get("under_review") or 0),
+            "resolved": int(row.get("resolved") or 0),
+            "rejected": int(row.get("rejected") or 0),
+            "unassigned": int(row.get("unassigned") or 0),
+        }
+
+    @staticmethod
+    def get_all_admin(
+        status: str = None,
+        category: str = None,
+        tournament_id: int = None,
+        search: str = None,
+        sort: str = "newest",
+        admin_id: int = None,
+        admin_role: str = "superadmin",
+        assignment_status: str = None,
+        date_from: str = None,
+        date_to: str = None,
+        assigned_admin_id: int = None,
+    ) -> list:
+        scope_sql, scope_params = SupportTicket._admin_scope_clause(admin_id, admin_role)
+        query = f"""
+            SELECT st.*,
+                   u.name AS user_name,
+                   u.email AS user_email,
+                   u.in_game_uid AS user_uid,
+                   t.title AS tournament_title,
+                   t.game AS tournament_game,
+                   aa.username AS assigned_admin_name,
+                   aa.role AS assigned_admin_role
+            FROM support_tickets st
+            JOIN users u ON u.id = st.user_id
+            LEFT JOIN tournaments t ON t.id = st.tournament_id
+            LEFT JOIN admins aa ON aa.id = st.assigned_admin_id
+            WHERE 1=1 {scope_sql}
+        """
+        params = list(scope_params)
+        norm_status = SupportTicket.normalize_status(status) if status else ""
+        if norm_status:
+            query += " AND st.status = %s"
+            params.append(norm_status)
+        if category:
+            norm_cat = SupportTicket.normalize_category(category)
+            if norm_cat in SupportTicket.CATEGORIES:
+                query += " AND st.category = %s"
+                params.append(norm_cat)
+        if tournament_id:
+            query += " AND st.tournament_id = %s"
+            params.append(int(tournament_id))
+        if assigned_admin_id:
+            query += " AND st.assigned_admin_id = %s"
+            params.append(int(assigned_admin_id))
+        if assignment_status and assignment_status in SupportTicket.ASSIGNMENT_STATUSES:
+            query += " AND st.assignment_status = %s"
+            params.append(assignment_status)
+        if date_from:
+            query += " AND DATE(st.created_at) >= %s"
+            params.append(date_from)
+        if date_to:
+            query += " AND DATE(st.created_at) <= %s"
+            params.append(date_to)
+        if search and search.strip():
+            like = f"%{search.strip()}%"
+            query += " AND (st.ticket_code LIKE %s OR st.subject LIKE %s OR u.name LIKE %s OR u.email LIKE %s)"
+            params.extend([like, like, like, like])
+
+        if sort == "oldest":
+            query += " ORDER BY st.created_at ASC, st.ticket_id ASC"
+        else:
+            query += " ORDER BY st.created_at DESC, st.ticket_id DESC"
+        return query_db(query, tuple(params) if params else None) or []
+
+    @staticmethod
+    def update_by_admin(ticket_id: int, status: str, admin_reply: str = None, admin_id: int = None):
+        norm_status = SupportTicket.normalize_status(status)
+        if not norm_status:
+            raise ValueError(f"Invalid ticket status: {status}")
+
+        old_ticket = SupportTicket.get_by_id(ticket_id)
+        old_display_status = SupportTicket.display_status(old_ticket.get("status")) if old_ticket else None
+        old_reply = (old_ticket.get("admin_reply") or "").strip() if old_ticket else ""
+
+        clean_reply = admin_reply.strip() if isinstance(admin_reply, str) and admin_reply.strip() else None
+        if norm_status in ("Resolved", "Closed"):
+            execute_db(
+                """
+                UPDATE support_tickets
+                SET status = %s,
+                    admin_reply = %s,
+                    resolved_at = COALESCE(resolved_at, NOW())
+                WHERE ticket_id = %s
+                """,
+                (norm_status, clean_reply, ticket_id),
+            )
+        else:
+            execute_db(
+                """
+                UPDATE support_tickets
+                SET status = %s,
+                    admin_reply = %s,
+                    resolved_at = NULL
+                WHERE ticket_id = %s
+                """,
+                (norm_status, clean_reply, ticket_id),
+            )
+
+        new_display_status = SupportTicket.display_status(norm_status)
+        if old_display_status != new_display_status:
+            SupportTicket.record_history(
+                ticket_id=ticket_id,
+                event_type="Status Changed",
+                old_status=old_display_status,
+                new_status=new_display_status,
+                changed_by_admin_id=admin_id,
+                note=f"Status updated from {old_display_status} to {new_display_status}",
+            )
+        if clean_reply and clean_reply != old_reply:
+            SupportTicket.record_history(
+                ticket_id=ticket_id,
+                event_type="Reply Added",
+                changed_by_admin_id=admin_id,
+                note="Admin response saved",
+            )
+        return SupportTicket.get_by_id(ticket_id)
+
+    @staticmethod
+    def reassign_ticket(ticket_id: int, new_admin_id: int = None, changed_by_admin_id: int = None, note: str = None):
+        ticket = SupportTicket.get_by_id(ticket_id)
+        if not ticket:
+            return None
+        old_admin_id = ticket.get("assigned_admin_id")
+        if new_admin_id:
+            target = Admin.get_by_id(int(new_admin_id))
+            if not target or target.get("status") != "active":
+                raise ValueError("Target administrator is inactive or does not exist.")
+            new_status = "Main Admin" if target.get("role") == "superadmin" else "Assigned"
+            execute_db(
+                "UPDATE support_tickets SET assigned_admin_id = %s, assignment_status = %s, assigned_at = NOW() WHERE ticket_id = %s",
+                (int(new_admin_id), new_status, ticket_id),
+            )
+        else:
+            execute_db(
+                "UPDATE support_tickets SET assigned_admin_id = NULL, assignment_status = 'Unassigned', assigned_at = NULL WHERE ticket_id = %s",
+                (ticket_id,),
+            )
+
+        SupportTicket.record_history(
+            ticket_id=ticket_id,
+            event_type="Reassigned",
+            old_admin_id=old_admin_id,
+            new_admin_id=int(new_admin_id) if new_admin_id else None,
+            changed_by_admin_id=changed_by_admin_id,
+            note=note or "Ticket reassigned by Super Admin",
+        )
+        return SupportTicket.get_by_id(ticket_id)
+
+    @staticmethod
+    def sync_tournament_assignments(tournament_ids: list, changed_by_admin_id: int = None) -> int:
+        """
+        Transfer Pending ('Open') and Under Review ('In Progress') tickets when a tournament's
+        responsible admin changes, while preserving Resolved and Rejected ('Closed') ticket history.
+        Returns total number of transferred tickets.
+        """
+        transferred = 0
+        seen_tids = set()
+        for raw_tid in (tournament_ids or []):
+            try:
+                tid = int(raw_tid)
+            except (TypeError, ValueError):
+                continue
+            if tid in seen_tids:
+                continue
+            seen_tids.add(tid)
+
+            new_admin_id, new_assign_status = SupportTicket.resolve_assignee(tid)
+            open_tickets = query_db(
+                """
+                SELECT ticket_id, assigned_admin_id, assignment_status
+                FROM support_tickets
+                WHERE tournament_id = %s AND status IN ('Open', 'In Progress')
+                """,
+                (tid,),
+            ) or []
+
+            for tk in open_tickets:
+                old_admin_id = tk.get("assigned_admin_id")
+                old_assign_status = tk.get("assignment_status")
+                if old_admin_id == new_admin_id and old_assign_status == new_assign_status:
+                    continue
+
+                if new_admin_id:
+                    execute_db(
+                        "UPDATE support_tickets SET assigned_admin_id = %s, assignment_status = %s, assigned_at = NOW() WHERE ticket_id = %s",
+                        (new_admin_id, new_assign_status, tk["ticket_id"]),
+                    )
+                else:
+                    execute_db(
+                        "UPDATE support_tickets SET assigned_admin_id = NULL, assignment_status = 'Unassigned', assigned_at = NULL WHERE ticket_id = %s",
+                        (tk["ticket_id"],),
+                    )
+
+                SupportTicket.record_history(
+                    ticket_id=tk["ticket_id"],
+                    event_type="Reassigned",
+                    old_admin_id=old_admin_id,
+                    new_admin_id=new_admin_id,
+                    changed_by_admin_id=changed_by_admin_id,
+                    note="Tournament admin changed — open ticket transferred",
+                )
+                transferred += 1
+        return transferred
 
 

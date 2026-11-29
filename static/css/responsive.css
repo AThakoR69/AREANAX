@@ -1,52 +1,90 @@
 /* ==========================================================================
-   ArenaX — Responsive Layout & Mobile Breakpoints
+   ArenaX — Global Responsive Design System (Part 1)
+   Breakpoints: Mobile (320-430px) | Tablet (600-1024px) | Laptop (1280-1536px) | Desktop (1600-2560px)
+   Preserves Dark Gaming Theme, Neon Purple, Electric Blue, Cyan Glow & Glassmorphism
    ========================================================================== */
 
-/* ── Small Laptops & Netbooks (1024px to 1366px, e.g. 1366x768, 1280x720) ── */
-@media (min-width: 992px) and (max-width: 1366px) {
-  .admin-sidebar {
-    width: 220px !important;
-  }
-  .admin-content {
-    padding: 1.25rem !important;
-    max-width: calc(100vw - 220px);
-  }
-  .admin-topbar {
-    padding: 0.75rem 1rem !important;
-    margin-bottom: 1rem !important;
-  }
-  .admin-table th, .admin-table td {
-    padding: 0.5rem 0.65rem !important;
-    font-size: 0.85rem !important;
-  }
-  .stat-card {
-    padding: 1rem !important;
-  }
-  .stat-number {
-    font-size: 1.6rem !important;
-  }
-  .table-responsive {
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-  }
-  .container, .container-fluid {
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
-  }
-  .modal-dialog {
-    max-width: 90% !important;
-    margin: 1.75rem auto !important;
-  }
-  .glass-panel {
-    padding: 1.25rem !important;
-  }
-  .hero-title {
-    font-size: 2.2rem !important;
-  }
-  .clock-widget {
-    font-size: 0.8rem !important;
-    padding: 0.35rem 0.75rem !important;
-  }
+/* ── Global Fluid Container, Overflow Guards & Flex/Grid Safety ── */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  font-size: clamp(0.875rem, 0.82rem + 0.25vw, 1rem);
+}
+
+main,
+section,
+.container,
+.container-fluid,
+.glass-panel,
+.admin-wrapper,
+.admin-content {
+  min-width: 0;
+}
+
+.container,
+.container-fluid {
+  padding-left: clamp(0.75rem, 2.2vw, 1.5rem);
+  padding-right: clamp(0.75rem, 2.2vw, 1.5rem);
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* ── Global Responsive Typography (Orbitron, Rajdhani, Poppins) ── */
+h1, h2, h3, h4, h5, h6,
+p,
+label,
+.brand-font,
+.sub-font {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+h1, .display-3 {
+  font-size: clamp(1.65rem, 1.15rem + 2.4vw, 3.25rem);
+  line-height: 1.18;
+}
+
+h2 {
+  font-size: clamp(1.35rem, 1.05rem + 1.4vw, 2.25rem);
+  line-height: 1.22;
+}
+
+h3 {
+  font-size: clamp(1.15rem, 0.98rem + 0.9vw, 1.75rem);
+}
+
+h4 {
+  font-size: clamp(1.02rem, 0.92rem + 0.55vw, 1.4rem);
+}
+
+h5 {
+  font-size: clamp(0.95rem, 0.88rem + 0.35vw, 1.15rem);
+}
+
+.hero-title {
+  font-size: clamp(1.5rem, 1.05rem + 2.5vw, 3.35rem);
+}
+
+.stat-number {
+  font-size: clamp(1.4rem, 1.05rem + 1.4vw, 2.25rem);
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-outline,
+.btn-cyber-cyan,
+.btn-cyber-outline {
+  font-size: clamp(0.78rem, 0.74rem + 0.2vw, 0.95rem);
+  max-width: 100%;
 }
 
 /* ── Table Horizontal Scroll Wrappers on all screens ── */
@@ -56,38 +94,151 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* ── ≤991px (Tablet) ── */
-@media (max-width: 991.98px) {
-  .admin-wrapper    { flex-direction: column; }
-  .admin-sidebar    { width:100%; border-right:none; border-bottom:1px solid var(--border-subtle); padding:1rem; }
-  .sidebar-menu     { display:flex; flex-wrap:wrap; gap:.5rem; padding:.75rem 0; }
-  .sidebar-menu li a{ padding:.5rem .875rem; font-size:.875rem; border-radius:var(--radius-sm); border-left:none !important; }
-  .stat-number      { font-size: 1.75rem; }
-  .lobby-capacity-display { flex-direction: column; gap: .5rem; }
-  .capacity-card    { min-width: 100% !important; }
+/* ── Admin Topbar & Content Base Flex Safety ── */
+.admin-content {
+  max-width: 100%;
 }
 
-/* ── ≤767px (Phablet/Large Phone) ── */
-@media (max-width: 767.98px) {
-  .ax-brand { font-size: 1.25rem; }
+.admin-topbar {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
 
-  .leaderboard-table thead { display: none; }
+/* ==========================================================================
+   DESKTOP & ULTRA-WIDE (1600px, 1920px, 2560px)
+   ========================================================================== */
+@media (min-width: 1600px) {
+  .container {
+    max-width: 1440px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .container {
+    max-width: 1580px;
+  }
+}
+
+@media (min-width: 2560px) {
+  .container {
+    max-width: 1760px;
+  }
+  body {
+    font-size: 1.05rem;
+  }
+}
+
+/* ==========================================================================
+   LAPTOP SCREENS (1024px – 1536px: 1280px, 1366px, 1440px, 1536px)
+   ========================================================================== */
+@media (min-width: 1024px) and (max-width: 1536px) {
+  .container {
+    max-width: min(94vw, 1320px);
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1366px) {
+  .admin-sidebar {
+    width: 225px !important;
+    flex-shrink: 0;
+  }
+  .admin-content {
+    padding: 1.25rem !important;
+    max-width: calc(100vw - 225px);
+  }
+  .admin-topbar {
+    padding: 0.85rem 1rem !important;
+    margin-bottom: 1rem !important;
+  }
+  .admin-table th,
+  .admin-table td {
+    padding: 0.55rem 0.7rem !important;
+    font-size: 0.85rem !important;
+  }
+  .stat-card {
+    padding: 1rem !important;
+  }
+  .modal-dialog {
+    max-width: min(92vw, 820px) !important;
+    margin: 1.5rem auto !important;
+  }
+  .glass-panel {
+    padding: 1.25rem !important;
+  }
+  .clock-widget {
+    font-size: 0.8rem !important;
+    padding: 0.35rem 0.75rem !important;
+  }
+}
+
+/* ==========================================================================
+   TABLET SCREENS (600px, 768px, 820px, 912px, 1024px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .hero-section {
+    padding: 3.5rem 0 2.5rem;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .lobby-capacity-display {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .capacity-card {
+    min-width: 100% !important;
+  }
+  [data-theme="light"] .navbar-collapse,
+  [data-theme="dark"] .navbar-collapse {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 0.75rem;
+    margin-top: 0.5rem;
+    box-shadow: var(--shadow-md);
+  }
+}
+
+@media (max-width: 820px) {
+  .ax-footer .row > div {
+    margin-bottom: 0.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .ax-brand {
+    font-size: 1.25rem;
+  }
+
+  .leaderboard-table thead {
+    display: none;
+  }
   .leaderboard-table tbody tr {
-    display: flex; flex-direction: column;
-    margin-bottom: 1rem; padding: .75rem;
-    background: var(--bg-card); border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
   }
   .leaderboard-table tbody tr td {
-    display: flex; justify-content: space-between;
-    align-items: center; border: none !important; padding: .5rem .75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none !important;
+    padding: 0.5rem 0.75rem;
   }
 
-  .hero-title  { font-size: 1.8rem !important; }
-  .hero-section{ padding: 3rem 0 2rem; }
-  .clock-widget{ display: none !important; }
-  .game-icon-card { width: 40px; height: 40px; }
-
-  /* Game cover — full natural height on mobile, no shrinking */
+  .hero-section {
+    padding: 3rem 0 2rem;
+  }
+  .clock-widget {
+    display: none !important;
+  }
+  .game-icon-card {
+    width: 40px;
+    height: 40px;
+  }
   .game-cover-placeholder {
     height: 180px;
     aspect-ratio: unset;
@@ -99,56 +250,218 @@
   }
 }
 
-/* ── ≤576px (Phone) ── */
-@media (max-width: 576px) {
-  .hero-title { font-size: 1.5rem !important; }
-  .stat-number{ font-size: 1.5rem; }
-
-  .game-cover-placeholder { height: 160px; }
-  .game-cover-placeholder img {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
+/* ==========================================================================
+   MOBILE SCREENS (320px, 360px, 375px, 390px, 414px, 430px, 576px, 600px)
+   ========================================================================== */
+@media (max-width: 600px) {
+  .admin-content {
+    padding: 0.9rem;
   }
-
-  .btn-primary, .btn-secondary, .btn-outline,
-  .btn-cyber-cyan, .btn-cyber-outline {
-    padding: .625rem 1.25rem;
-    font-size: .82rem;
+  .modal-dialog {
+    margin: 0.65rem;
+    max-width: calc(100vw - 1.3rem);
   }
-
-  .lobby-capacity-display .row { flex-direction: column; }
-  .capacity-card { min-width: 100% !important; margin-bottom: .5rem; }
-
-  .glass-panel { border-radius: var(--radius-md); }
 }
 
-/* ── ≤375px (Small Phone) ── */
+@media (max-width: 576px) {
+  .game-cover-placeholder {
+    height: 165px;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-outline,
+  .btn-cyber-cyan,
+  .btn-cyber-outline {
+    padding: 0.6rem 1.1rem;
+  }
+  .lobby-capacity-display .row {
+    flex-direction: column;
+  }
+  .capacity-card {
+    min-width: 100% !important;
+    margin-bottom: 0.5rem;
+  }
+  .glass-panel {
+    border-radius: var(--radius-md);
+  }
+}
+
+@media (max-width: 430px) {
+  .container,
+  .container-fluid {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  .glass-panel {
+    padding: 1rem !important;
+  }
+}
+
 @media (max-width: 375px) {
-  .ax-brand   { font-size: 1.1rem; }
-  .hero-title { font-size: 1.25rem !important; }
-  .nav-link   { padding: .45rem .75rem !important; font-size: .82rem !important; }
-  .btn-primary, .btn-outline {
-    width: 100%; margin-bottom: .5rem;
+  .ax-brand {
+    font-size: 1.1rem;
+  }
+  .nav-link {
+    padding: 0.45rem 0.75rem !important;
+    font-size: 0.82rem !important;
+  }
+  .hero-section .btn-primary,
+  .hero-section .btn-outline {
+    width: 100%;
     justify-content: center;
   }
 }
 
-/* ── Collapsed navbar in light mode ── */
-@media (max-width: 991.98px) {
-  [data-theme="light"] .navbar-collapse {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    padding: .75rem;
-    margin-top: .5rem;
-    box-shadow: var(--shadow-md);
+@media (max-width: 320px) {
+  .container,
+  .container-fluid {
+    padding-left: 0.55rem;
+    padding-right: 0.55rem;
   }
-  [data-theme="dark"] .navbar-collapse {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    padding: .75rem;
-    margin-top: .5rem;
+  .ax-brand {
+    font-size: 1rem;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-outline,
+  .btn-cyber-cyan,
+  .btn-cyber-outline {
+    padding: 0.5rem 0.85rem;
+    font-size: 0.76rem;
+  }
+}
+
+/* ==========================================================================
+   PART 2: HOMEPAGE, NAVBAR, AUTH, PROFILE & TOURNAMENT MODULES
+   ========================================================================== */
+
+/* ── Homepage Hero, Game Covers & Tournament Cards ── */
+.hero-section .lead {
+  font-size: clamp(0.92rem, 0.84rem + 0.45vw, 1.2rem);
+}
+
+.game-cover-placeholder img,
+.tournament-banner-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.game-cover-card .btn,
+.tournament-card .btn {
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* ── Navbar Mobile & Touch Ergonomics ── */
+@media (max-width: 991.98px) {
+  .ax-navbar .navbar-toggler {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ax-navbar .nav-link {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+  }
+  .ax-navbar .dropdown-menu {
+    max-width: calc(100vw - 1.5rem);
+  }
+}
+
+/* ── Auth Pages (Login, Register, Forgot Password) ── */
+@media (max-width: 576px) {
+  .auth-box {
+    width: 100%;
+    max-width: 100%;
+    padding: 1.5rem 1.25rem;
+  }
+  .auth-box input,
+  .auth-box button,
+  form .form-control,
+  form .form-select {
+    min-height: 44px;
+  }
+}
+
+/* ── Player Profile & Settings ── */
+@media (max-width: 768px) {
+  .profile-avatar-img,
+  img[alt="Profile Picture"] {
+    width: clamp(84px, 24vw, 120px) !important;
+    height: clamp(84px, 24vw, 120px) !important;
+  }
+}
+
+/* ── Tournament Listing, Details & Team Registration ── */
+@media (max-width: 576px) {
+  .input-group[style*="max-width: 220px"] {
+    max-width: 100% !important;
+    width: 100%;
+  }
+  .lobby-capacity-display {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .capacity-card {
+    min-width: calc(50% - 0.5rem) !important;
+    flex: 1 1 calc(50% - 0.5rem);
+  }
+  .tournament-banner-wrapper {
+    max-height: 200px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .capacity-card {
+    min-width: 100% !important;
+    flex: 1 1 100%;
+  }
+}
+
+/* ==========================================================================
+   PART 4: LEADERBOARD MOBILE CARDS, TOUCH TARGETS & PERFORMANCE
+   ========================================================================== */
+@media (max-width: 768px) {
+  .leaderboard-table tbody tr td[data-label]::before {
+    content: attr(data-label);
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-right: 0.75rem;
+  }
+  .leaderboard-table .team-row-name {
+    overflow-wrap: anywhere;
+    font-size: 0.95rem;
+  }
+
+  /* 44px comfortable touch targets across mobile interactions */
+  .accordion-button,
+  .dropdown-item,
+  input[type="file"],
+  .btn-primary,
+  .btn-outline {
+    min-height: 44px;
+  }
+}
+
+/* Performance: avoid fixed-background repaint jank on mobile/tablet */
+@media (max-width: 991.98px) {
+  .app-background {
+    background-attachment: scroll !important;
+  }
+}
+
+/* Disable hover-only zoom transforms on touch-only devices */
+@media (hover: none) {
+  .game-cover-card:hover .game-cover-placeholder img {
+    transform: none !important;
   }
 }

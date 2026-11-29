@@ -39,8 +39,9 @@ class Config:
     SESSION_COOKIE_NAME = "arenax_session"
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = False  # Set to True in HTTPS production
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "False").lower() in ("true", "1", "yes")
     PERMANENT_SESSION_LIFETIME = 86400 * 7  # 7 Days
+    SESSION_INACTIVITY_TIMEOUT_SECONDS = int(os.getenv("SESSION_INACTIVITY_TIMEOUT_SECONDS", 1800))  # 30 Minutes
 
     # Uploads & Static Directories
     UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
@@ -48,6 +49,7 @@ class Config:
     TEAM_UPLOAD_DIR = os.path.join(UPLOAD_FOLDER, "teams")
     TOURNAMENT_UPLOAD_DIR = os.path.join(UPLOAD_FOLDER, "tournaments")
     OCR_UPLOAD_DIR = os.path.join(UPLOAD_FOLDER, "ocr")
+    SUPPORT_UPLOAD_DIR = os.path.join(UPLOAD_FOLDER, "support")
     TEMP_UPLOAD_DIR = os.path.join(UPLOAD_FOLDER, "temp")
 
     EXCEL_IMPORT_DIR = os.path.join(BASE_DIR, "static", "excel", "imports")

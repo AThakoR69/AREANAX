@@ -2,7 +2,7 @@ import os
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from models import User, Team
 from utils.helper import login_required
-from utils.validation import allowed_file, sanitize_filename_secure, validate_password_strength
+from utils.validation import allowed_file, sanitize_filename_secure, validate_password_strength, validate_image_upload
 from config import Config
 from utils.logger import app_logger
 
@@ -63,7 +63,15 @@ def profile_settings():
         profile_pic_filename = None
         if "profile_pic" in request.files:
             file = request.files["profile_pic"]
-            if file and allowed_file(file.filename):
+            if file and file.filename:
+                ok_img, img_err = validate_image_upload(
+                    file,
+                    allowed_extensions={"png", "jpg", "jpeg", "webp"},
+                    max_size_bytes=5 * 1024 * 1024,
+                )
+                if not ok_img:
+                    flash(f"Profile picture upload rejected: {img_err}", "danger")
+                    return redirect(url_for("profile.profile_settings"))
                 os.makedirs(Config.PROFILE_UPLOAD_DIR, exist_ok=True)
                 profile_pic_filename = sanitize_filename_secure(file.filename, prefix="avatar")
                 file.save(os.path.join(Config.PROFILE_UPLOAD_DIR, profile_pic_filename))

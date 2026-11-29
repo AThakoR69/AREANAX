@@ -1,0 +1,102 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Ticket {{ ticket.ticket_code }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/support.css') }}">
+{% endblock %}
+
+{% block content %}
+{% if ticket.status in ['Open', 'Pending'] %}
+  {% set s_label, s_cls, s_icon = 'Pending', 'status-badge-pending', 'bi-hourglass-split' %}
+{% elif ticket.status in ['In Progress', 'Under Review'] %}
+  {% set s_label, s_cls, s_icon = 'Under Review', 'status-badge-review', 'bi-search' %}
+{% elif ticket.status == 'Resolved' %}
+  {% set s_label, s_cls, s_icon = 'Resolved', 'status-badge-resolved', 'bi-check-circle-fill' %}
+{% else %}
+  {% set s_label, s_cls, s_icon = 'Rejected', 'status-badge-rejected', 'bi-x-circle-fill' %}
+{% endif %}
+
+<div class="container py-5">
+  <div class="mb-3">
+    <a href="{{ url_for('support.support_page') }}" class="btn btn-outline btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back to My Support Tickets
+    </a>
+  </div>
+
+  <div class="glass-panel p-4 p-md-5 support-card glass-panel-glow-purple">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 border-bottom border-subtle pb-3 mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+          <span class="badge bg-dark border border-subtle text-secondary">#{{ ticket.ticket_id }}</span>
+          <span class="ticket-code-pill">{{ ticket.ticket_code }}</span>
+          <span class="badge bg-elevated border border-subtle text-cyan">{{ ticket.category }}</span>
+        </div>
+        <h3 class="brand-font text-white mb-0">{{ ticket.subject }}</h3>
+      </div>
+      <span class="support-status-badge {{ s_cls }} align-self-start align-self-md-center">
+        <i class="bi {{ s_icon }}"></i>{{ s_label }}
+      </span>
+    </div>
+
+    <div class="row g-3 mb-4 small">
+      <div class="col-md-3">
+        <span class="text-muted d-block">Tournament</span>
+        <strong class="text-white">{{ ticket.tournament_title or 'General / Not Linked' }}</strong>
+      </div>
+      <div class="col-md-3">
+        <span class="text-muted d-block">Assigned Handler</span>
+        <strong class="text-cyan">
+          {% if ticket.assignment_status == 'Main Admin' %}
+            Main Admin
+          {% elif ticket.assignment_status == 'Assigned' and ticket.assigned_admin_name %}
+            {{ ticket.assigned_admin_name }}
+          {% else %}
+            Main Admin Queue
+          {% endif %}
+        </strong>
+      </div>
+      <div class="col-md-3">
+        <span class="text-muted d-block">Submitted On</span>
+        <strong class="text-white">{{ ticket.created_at.strftime('%d %b %Y, %I:%M %p') if ticket.created_at else '—' }}</strong>
+      </div>
+      <div class="col-md-3">
+        <span class="text-muted d-block">Last Updated</span>
+        <strong class="text-white">{{ ticket.updated_at.strftime('%d %b %Y, %I:%M %p') if ticket.updated_at else '—' }}</strong>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <h6 class="brand-font text-cyan mb-2"><i class="bi bi-card-text me-2"></i>Complaint Description</h6>
+      <div class="p-3 rounded border border-subtle" style="background: rgba(15, 23, 42, 0.35);">
+        <p class="text-secondary mb-0" style="line-height: 1.7; white-space: pre-line;">{{ ticket.description }}</p>
+      </div>
+    </div>
+
+    {% if ticket.attachment %}
+    <div class="mb-4">
+      <h6 class="brand-font text-cyan mb-2"><i class="bi bi-image me-2"></i>Evidence Screenshot</h6>
+      <div>
+        <a href="{{ url_for('support.get_ticket_attachment', ticket_id=ticket.ticket_id) }}" target="_blank" title="Open full image">
+          <img src="{{ url_for('support.get_ticket_attachment', ticket_id=ticket.ticket_id) }}" alt="Ticket Evidence" class="support-evidence-img">
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    <div>
+      <h6 class="brand-font text-purple mb-2"><i class="bi bi-shield-fill-check me-2"></i>Latest Admin Reply</h6>
+      <div class="support-reply-box">
+        {% if ticket.admin_reply %}
+          <p class="text-white mb-1" style="line-height: 1.65; white-space: pre-line;">{{ ticket.admin_reply }}</p>
+          {% if ticket.resolved_at %}
+            <small class="text-muted d-block mt-2">Resolved on {{ ticket.resolved_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+          {% endif %}
+        {% else %}
+          <p class="text-secondary mb-0 fst-italic">Your ticket is currently in queue. An administrator will review and reply shortly.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

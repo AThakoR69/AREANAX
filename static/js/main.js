@@ -1,7 +1,50 @@
 // ==========================================================================
 // ArenaX — Main Core JS v2.0
-// Preloader · Live Clock · Theme Switcher · Navbar Scroll · Section Animations
+// Preloader · Live Clock · Theme Switcher · Navbar Scroll · Section Animations · CSRF
 // ==========================================================================
+
+(function () {
+  function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute("content") : "";
+  }
+
+  // Automatically attach X-CSRFToken to same-origin mutating fetch() calls
+  const origFetch = window.fetch;
+  if (origFetch) {
+    window.fetch = function (input, init = {}) {
+      const method = (init.method || "GET").toUpperCase();
+      if (!["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)) {
+        const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+        const isSameOrigin = !urlStr.startsWith("http") || urlStr.startsWith(window.location.origin);
+        if (isSameOrigin) {
+          const token = getCsrfToken();
+          if (token) {
+            const headers = new Headers(init.headers || {});
+            if (!headers.has("X-CSRFToken")) headers.set("X-CSRFToken", token);
+            init = Object.assign({}, init, { headers });
+          }
+        }
+      }
+      return origFetch.call(this, input, init);
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const token = getCsrfToken();
+    if (token) {
+      document.querySelectorAll('form[method="post"], form[method="POST"]').forEach((form) => {
+        if (!form.querySelector('input[name="csrf_token"]')) {
+          const hidden = document.createElement("input");
+          hidden.type = "hidden";
+          hidden.name = "csrf_token";
+          hidden.value = token;
+          form.appendChild(hidden);
+        }
+      });
+    }
+  });
+})();
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -93,5 +136,18 @@ document.addEventListener("DOMContentLoaded", () => {
       link.classList.add("active");
     }
   });
+
+  // ── 8. Close mobile hamburger menu after selecting a link ─────────────
+  const navbarCollapse = document.getElementById("navbarContent");
+  if (navbarCollapse && typeof bootstrap !== "undefined") {
+    navbarCollapse.querySelectorAll("a.nav-link, a.btn, a.dropdown-item").forEach(link => {
+      link.addEventListener("click", () => {
+        if (window.innerWidth < 992 && navbarCollapse.classList.contains("show")) {
+          const bsCollapse = bootstrap.Collapse.getOrCreateInstance(navbarCollapse);
+          bsCollapse.hide();
+        }
+      });
+    });
+  }
 
 });

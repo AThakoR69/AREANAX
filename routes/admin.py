@@ -1,7 +1,15 @@
 import os
+import secrets
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
 from models import Admin, Tournament, Team, Match, User, Leaderboard, Scoreboard
-from utils.helper import admin_required, log_admin_activity, create_user_notification
+from utils.helper import (
+    admin_required,
+    log_admin_activity,
+    create_user_notification,
+    check_login_rate_limit,
+    record_failed_login,
+    clear_login_attempts,
+)
 from utils.db import query_db, execute_db
 from utils.mail import send_room_credentials_email
 from utils.validation import allowed_file, sanitize_filename_secure
@@ -24,17 +32,36 @@ def admin_login():
             flash("Please enter both username/email and password.", "danger")
             return render_template("admin/admin_login.html")
 
+        client_ip = request.remote_addr or "0.0.0.0"
+        is_locked, rem_secs = check_login_rate_limit(f"admin:{identifier}", client_ip)
+        if is_locked:
+            mins = max(1, (rem_secs + 59) // 60)
+            flash(f"Too many failed admin login attempts. Please wait {mins} minute(s).", "danger")
+            return render_template("admin/admin_login.html"), 429
+
         admin = Admin.get_by_email_or_username(identifier)
         if not admin or not Admin.verify_password(admin["password_hash"], password):
+            record_failed_login(f"admin:{identifier}", client_ip)
             flash("Invalid administrator credentials.", "danger")
             return render_template("admin/admin_login.html")
 
-        # Prevent session fixation
+        if admin.get("status") == "inactive":
+            flash("Your administrator account is inactive or disabled. Contact Super Admin.", "danger")
+            return render_template("admin/admin_login.html")
+
+        clear_login_attempts(f"admin:{identifier}", client_ip)
+
+        # Prevent session fixation & record per-session inactivity timestamp (allows multi-browser login)
+        import time
+        raw_token = secrets.token_urlsafe(48)
+        Admin.set_active_session(admin["id"], raw_token)
         session.clear()
         session["admin_id"] = admin["id"]
         session["admin_username"] = admin["username"]
         session["admin_email"] = admin["email"]
         session["admin_role"] = admin["role"]
+        session["admin_session_token"] = raw_token
+        session["admin_last_activity"] = int(time.time())
 
         Admin.update_last_login(admin["id"])
         log_admin_activity("Admin Login", "Authentication", f"Logged in from {request.remote_addr}")
@@ -47,6 +74,9 @@ def admin_login():
 
 @admin_bp.route("/logout")
 def logout():
+    admin_id = session.get("admin_id")
+    if admin_id:
+        Admin.clear_active_session(admin_id, session.get("admin_session_token"))
     log_admin_activity("Admin Logout", "Authentication")
     session.clear()
     flash("Administrator session logged out.", "info")
@@ -1194,8 +1224,13 @@ def create_administrator():
         allowed_games=allowed_games
     )
     if role != "superadmin" and assigned_tournaments:
-        from models import AdminAssignment
+        from models import AdminAssignment, SupportTicket
         AdminAssignment.assign_tournaments(new_admin_id, assigned_tournaments)
+        SupportTicket.sync_tournament_assignments(assigned_tournaments, changed_by_admin_id=session.get("admin_id"))
+
+    log_admin_activity("Create Admin Account", "Admin Management", f"Created admin {username} (ID {new_admin_id}, Role: {role}, Games: {allowed_games})")
+    flash(f"Administrator account '{username}' created successfully.", "success")
+    return redirect(url_for("admin.list_administrators"))
 
 
 @admin_bp.route("/administrators/<int:admin_id>/edit-assignments", methods=["POST"])
@@ -1222,8 +1257,13 @@ def edit_administrator_assignments(admin_id):
     can_create = 1 if (request.form.get("can_create_tournaments") == "1" or allowed_games) else 0
 
     Admin.update_permissions(admin_id, can_create_tournaments=can_create, allowed_games=allowed_games)
-    from models import AdminAssignment
+    from models import AdminAssignment, SupportTicket
+    old_t_ids = AdminAssignment.get_assigned_tournament_ids(admin_id)
     AdminAssignment.assign_tournaments(admin_id, assigned_tournaments)
+    SupportTicket.sync_tournament_assignments(
+        list(set(old_t_ids) | set(int(x) for x in assigned_tournaments if str(x).isdigit())),
+        changed_by_admin_id=session.get("admin_id"),
+    )
 
     log_admin_activity("Update Admin Assignments", "Admin Management", f"Updated assignments for Admin #{admin_id}: games={allowed_games}, tournaments={assigned_tournaments}")
     flash(f"Tournament assignments for administrator '{target_admin['username']}' updated successfully.", "success")
@@ -1248,6 +1288,9 @@ def toggle_admin_status(admin_id):
     if target_admin:
         new_status = "inactive" if target_admin.get("status") == "active" else "active"
         Admin.update_status(admin_id, new_status)
+        from models import SupportTicket
+        rows = query_db("SELECT tournament_id FROM admin_tournament_assignments WHERE admin_id = %s", (admin_id,)) or []
+        SupportTicket.sync_tournament_assignments([r["tournament_id"] for r in rows], changed_by_admin_id=current_admin_id)
         log_admin_activity("Toggle Admin Status", "Admin Management", f"Admin #{admin_id} status set to {new_status}")
         flash(f"Administrator account '{target_admin['username']}' is now {new_status}.", "info")
     return redirect(url_for("admin.list_administrators"))
@@ -1419,3 +1462,197 @@ def game_banners():
 
     banners = GameBanner.get_all_details()
     return render_template("admin/game_banners.html", game_banners=banners)
+
+
+# ==============================================================================
+# SUPPORT & DISPUTE MANAGEMENT (ADMIN) — PART 3
+# ==============================================================================
+
+@admin_bp.route("/support", methods=["GET"])
+@admin_required
+def support_tickets():
+    from models import SupportTicket, AdminAssignment
+
+    admin_id = session.get("admin_id")
+    admin_role = session.get("admin_role", "admin")
+
+    search = request.args.get("q", "").strip()
+    category = request.args.get("category", "").strip()
+    status = request.args.get("status", "").strip()
+    assignment_status = request.args.get("assignment_status", "").strip()
+    assigned_admin_id = request.args.get("assigned_admin_id", type=int)
+    tournament_id = request.args.get("tournament_id", type=int)
+    date_from = request.args.get("date_from", "").strip() or None
+    date_to = request.args.get("date_to", "").strip() or None
+    sort = request.args.get("sort", "newest").strip().lower()
+    if sort not in ("newest", "oldest"):
+        sort = "newest"
+
+    stats = SupportTicket.get_stats(admin_id=admin_id, admin_role=admin_role)
+    tickets = SupportTicket.get_all_admin(
+        status=status or None,
+        category=category or None,
+        tournament_id=tournament_id,
+        search=search or None,
+        sort=sort,
+        admin_id=admin_id,
+        admin_role=admin_role,
+        assignment_status=assignment_status or None,
+        date_from=date_from,
+        date_to=date_to,
+        assigned_admin_id=assigned_admin_id if admin_role == "superadmin" else None,
+    )
+    tournaments = Tournament.get_all() if admin_role == "superadmin" else AdminAssignment.get_assigned_tournaments(admin_id)
+    all_admins = [a for a in Admin.get_all() if a.get("status") == "active"] if admin_role == "superadmin" else []
+
+    return render_template(
+        "admin/support.html",
+        stats=stats,
+        tickets=tickets,
+        categories=SupportTicket.CATEGORIES,
+        statuses=SupportTicket.DISPLAY_STATUSES,
+        tournaments=tournaments,
+        all_admins=all_admins,
+        filters={
+            "q": search,
+            "category": category,
+            "status": status,
+            "assignment_status": assignment_status,
+            "assigned_admin_id": assigned_admin_id,
+            "tournament_id": tournament_id,
+            "date_from": date_from or "",
+            "date_to": date_to or "",
+            "sort": sort,
+        },
+    )
+
+
+@admin_bp.route("/support/<int:ticket_id>", methods=["GET"])
+@admin_required
+def support_ticket_detail(ticket_id):
+    from models import SupportTicket
+
+    admin_id = session.get("admin_id")
+    admin_role = session.get("admin_role", "admin")
+    ticket = SupportTicket.get_by_id(ticket_id)
+    if not ticket:
+        flash("Support ticket not found.", "danger")
+        return redirect(url_for("admin.support_tickets"))
+    if not SupportTicket.can_admin_access(admin_id, admin_role, ticket):
+        flash("Access denied. You can only view tickets assigned to your tournaments.", "danger")
+        return redirect(url_for("admin.support_tickets"))
+
+    history = SupportTicket.get_history(ticket_id)
+    active_admins = Admin.get_all() if admin_role == "superadmin" else []
+    return render_template(
+        "admin/support_details.html",
+        ticket=ticket,
+        statuses=SupportTicket.DISPLAY_STATUSES,
+        display_status=SupportTicket.display_status(ticket.get("status")),
+        history=history,
+        active_admins=[a for a in active_admins if a.get("status") == "active"],
+    )
+
+
+@admin_bp.route("/support/<int:ticket_id>/update", methods=["POST"])
+@admin_required
+def support_ticket_update(ticket_id):
+    from models import SupportTicket
+
+    admin_id = session.get("admin_id")
+    admin_role = session.get("admin_role", "admin")
+
+    is_ajax = (
+        request.headers.get("X-Requested-With") == "XMLHttpRequest"
+        or request.is_json
+        or "application/json" in request.headers.get("Accept", "")
+    )
+
+    ticket = SupportTicket.get_by_id(ticket_id)
+    if not ticket:
+        if is_ajax:
+            return jsonify({"success": False, "message": "Support ticket not found."}), 404
+        flash("Support ticket not found.", "danger")
+        return redirect(url_for("admin.support_tickets"))
+
+    if not SupportTicket.can_admin_access(admin_id, admin_role, ticket):
+        msg = "Access denied. You are not assigned to manage this support ticket."
+        if is_ajax:
+            return jsonify({"success": False, "message": msg}), 403
+        flash(msg, "danger")
+        return redirect(url_for("admin.support_tickets"))
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    new_status = (payload.get("status") or "").strip()
+    admin_reply = payload.get("admin_reply")
+
+    norm_status = SupportTicket.normalize_status(new_status)
+    if not norm_status:
+        msg = "Invalid status selected. Allowed: Pending, Under Review, Resolved, Rejected."
+        if is_ajax:
+            return jsonify({"success": False, "message": msg}), 400
+        flash(msg, "danger")
+        return redirect(url_for("admin.support_ticket_detail", ticket_id=ticket_id))
+
+    if admin_reply is not None and not isinstance(admin_reply, str):
+        if is_ajax:
+            return jsonify({"success": False, "message": "Invalid admin reply."}), 400
+        flash("Invalid admin reply.", "danger")
+        return redirect(url_for("admin.support_ticket_detail", ticket_id=ticket_id))
+
+    if isinstance(admin_reply, str) and len(admin_reply.strip()) > 4000:
+        msg = "Admin reply cannot exceed 4000 characters."
+        if is_ajax:
+            return jsonify({"success": False, "message": msg}), 400
+        flash(msg, "danger")
+        return redirect(url_for("admin.support_ticket_detail", ticket_id=ticket_id))
+
+    updated = SupportTicket.update_by_admin(ticket_id, status=norm_status, admin_reply=admin_reply, admin_id=admin_id)
+    from routes.support import notify_ticket_update
+    notify_ticket_update(ticket, updated)
+    display_st = SupportTicket.display_status(updated.get("status"))
+    log_admin_activity(
+        "Update Support Ticket",
+        "Support",
+        f"Updated ticket {updated['ticket_code']} -> status='{display_st}'",
+    )
+
+    if is_ajax:
+        return jsonify({
+            "success": True,
+            "message": f"Ticket {updated['ticket_code']} updated ({display_st}).",
+            "display_status": display_st,
+            "admin_reply": updated.get("admin_reply") or "",
+            "updated_at": updated["updated_at"].strftime("%d %b %Y, %I:%M %p") if updated.get("updated_at") else "—",
+            "resolved_at": updated["resolved_at"].strftime("%d %b %Y, %I:%M %p") if updated.get("resolved_at") else None,
+        })
+
+    flash(f"Ticket {updated['ticket_code']} updated successfully ({display_st}).", "success")
+    return redirect(url_for("admin.support_ticket_detail", ticket_id=ticket_id))
+
+
+@admin_bp.route("/support/<int:ticket_id>/reassign", methods=["POST"])
+@admin_required
+def support_ticket_reassign(ticket_id):
+    if session.get("admin_role") != "superadmin":
+        flash("Access denied. Only Super Admin can reassign support tickets.", "danger")
+        return redirect(url_for("admin.support_tickets"))
+
+    from models import SupportTicket
+    new_admin_id = request.form.get("assigned_admin_id", type=int)
+    note = request.form.get("note", "").strip() or None
+    try:
+        updated = SupportTicket.reassign_ticket(
+            ticket_id=ticket_id,
+            new_admin_id=new_admin_id,
+            changed_by_admin_id=session.get("admin_id"),
+            note=note,
+        )
+        if not updated:
+            flash("Support ticket not found.", "danger")
+            return redirect(url_for("admin.support_tickets"))
+        log_admin_activity("Reassign Support Ticket", "Support", f"Reassigned {updated['ticket_code']} to admin_id={new_admin_id}")
+        flash(f"Ticket {updated['ticket_code']} assignment updated.", "success")
+    except ValueError as err:
+        flash(str(err), "danger")
+    return redirect(url_for("admin.support_ticket_detail", ticket_id=ticket_id))

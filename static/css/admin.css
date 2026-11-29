@@ -300,3 +300,294 @@
   color: #6D28D9 !important;
   border: 1px solid rgba(124, 58, 237, 0.3) !important;
 }
+
+/* Support & Dispute Management Badges (Part 3) */
+.support-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.support-status-pending {
+  background: rgba(250, 204, 21, 0.16);
+  color: #facc15;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+}
+
+.support-status-review {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.support-status-resolved {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+}
+
+.support-status-rejected {
+  background: rgba(248, 113, 113, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.ticket-code-pill {
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #22d3ee;
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.support-stat-card {
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.support-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(34, 211, 238, 0.4);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.support-reply-preview {
+  background: rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-left: 4px solid #8b5cf6;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+}
+
+.support-toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1090;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 360px;
+}
+
+.support-toast {
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  backdrop-filter: blur(12px);
+  color: #f8fafc;
+  font-size: 0.88rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.support-toast.toast-success {
+  background: rgba(16, 185, 129, 0.92);
+  border: 1px solid #34d399;
+}
+
+.support-toast.toast-error {
+  background: rgba(220, 38, 38, 0.92);
+  border: 1px solid #f87171;
+}
+
+/* ==========================================================================
+   PART 3: ADMIN RESPONSIVE DESIGN (320px – 1920px)
+   ========================================================================== */
+.admin-wrapper {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+.admin-sidebar {
+  flex-shrink: 0;
+}
+
+.admin-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  padding: clamp(0.85rem, 2.2vw, 2rem);
+}
+
+.admin-topbar {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.admin-topbar h4 {
+  font-size: clamp(1rem, 0.88rem + 0.55vw, 1.35rem);
+}
+
+.admin-content .table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile Admin Navbar & Off-Canvas Backdrop */
+.admin-mobile-bar {
+  display: none;
+}
+
+.admin-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 8, 14, 0.72);
+  backdrop-filter: blur(4px);
+  z-index: 1045;
+}
+
+.admin-sidebar-backdrop.is-visible {
+  display: block;
+}
+
+body.admin-sidebar-open {
+  overflow: hidden;
+}
+
+.admin-hamburger-btn {
+  min-width: 42px;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Laptop (1024px – 1366px) */
+@media (min-width: 992px) and (max-width: 1366px) {
+  .admin-sidebar {
+    width: 225px;
+  }
+  .admin-content {
+    max-width: calc(100vw - 225px);
+    padding: 1.25rem;
+  }
+  .admin-table thead th,
+  .admin-table tbody td {
+    padding: 0.6rem 0.7rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Tablet & Mobile Off-Canvas Sidebar (< 992px: 768px, 820px, 430px, 390px, 360px, 320px) */
+@media (max-width: 991.98px) {
+  .admin-wrapper {
+    flex-direction: column;
+  }
+
+  .admin-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    padding: 0.65rem 1rem;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(275px, 84vw) !important;
+    max-width: 275px;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    transition: transform 0.26s ease;
+    z-index: 1055;
+    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.6);
+  }
+
+  .admin-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .admin-content {
+    width: 100%;
+    max-width: 100%;
+    padding: 1rem;
+  }
+
+  .admin-content .glass-panel {
+    padding: 1rem !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-topbar > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .admin-content .cyber-input,
+  .admin-content .cyber-select,
+  .admin-content .btn {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 430px) {
+  .admin-content {
+    padding: 0.75rem;
+  }
+  .admin-mobile-bar {
+    padding: 0.55rem 0.75rem;
+  }
+  .admin-table thead th,
+  .admin-table tbody td {
+    padding: 0.5rem 0.55rem;
+    font-size: 0.8rem;
+  }
+  .modal-dialog {
+    margin: 0.6rem auto;
+    max-width: calc(100vw - 1.2rem) !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .admin-mobile-bar .ax-brand {
+    font-size: 1rem !important;
+  }
+}
+
+/* Part 4: Excel/OCR Preview Tables & Mobile Toast Positioning */
+.admin-content input[type="file"] {
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.admin-content .table-responsive input[type="number"] {
+  min-width: 58px;
+}
+
+@media (max-width: 576px) {
+  .support-toast-container {
+    top: auto;
+    bottom: 14px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}

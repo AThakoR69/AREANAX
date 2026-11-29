@@ -1,8 +1,86 @@
 // ==========================================================================
-// ArenaX — Admin Dashboard, Modal Stacking, Credentials & OCR Helpers
+// ArenaX — Admin Dashboard, Modal Stacking, Credentials, OCR & CSRF Helpers
 // ==========================================================================
 
+(function () {
+  function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute("content") : "";
+  }
+
+  const origFetch = window.fetch;
+  if (origFetch) {
+    window.fetch = function (input, init = {}) {
+      const method = (init.method || "GET").toUpperCase();
+      if (!["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)) {
+        const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+        const isSameOrigin = !urlStr.startsWith("http") || urlStr.startsWith(window.location.origin);
+        if (isSameOrigin) {
+          const token = getCsrfToken();
+          if (token) {
+            const headers = new Headers(init.headers || {});
+            if (!headers.has("X-CSRFToken")) headers.set("X-CSRFToken", token);
+            init = Object.assign({}, init, { headers });
+          }
+        }
+      }
+      return origFetch.call(this, input, init);
+    };
+  }
+})();
+
 document.addEventListener("DOMContentLoaded", function () {
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+  if (csrfToken) {
+    document.querySelectorAll('form[method="post"], form[method="POST"]').forEach(function (form) {
+      if (!form.querySelector('input[name="csrf_token"]')) {
+        const hidden = document.createElement("input");
+        hidden.type = "hidden";
+        hidden.name = "csrf_token";
+        hidden.value = csrfToken;
+        form.appendChild(hidden);
+      }
+    });
+  }
+  // 0. RESPONSIVE OFF-CANVAS ADMIN SIDEBAR (Tablet & Mobile < 992px)
+  const adminSidebar = document.getElementById("adminSidebar");
+  const sidebarToggle = document.getElementById("adminSidebarToggle");
+  const sidebarClose = document.getElementById("adminSidebarClose");
+  const sidebarBackdrop = document.getElementById("adminSidebarBackdrop");
+
+  function openAdminSidebar() {
+    if (!adminSidebar) return;
+    adminSidebar.classList.add("is-open");
+    if (sidebarBackdrop) sidebarBackdrop.classList.add("is-visible");
+    document.body.classList.add("admin-sidebar-open");
+  }
+
+  function closeAdminSidebar() {
+    if (!adminSidebar) return;
+    adminSidebar.classList.remove("is-open");
+    if (sidebarBackdrop) sidebarBackdrop.classList.remove("is-visible");
+    document.body.classList.remove("admin-sidebar-open");
+  }
+
+  if (sidebarToggle) sidebarToggle.addEventListener("click", openAdminSidebar);
+  if (sidebarClose) sidebarClose.addEventListener("click", closeAdminSidebar);
+  if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", closeAdminSidebar);
+
+  if (adminSidebar) {
+    adminSidebar.querySelectorAll(".sidebar-menu a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        if (window.innerWidth < 992) {
+          closeAdminSidebar();
+        }
+      });
+    });
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeAdminSidebar();
+  });
+
   // 1. MODAL REPARENTING FIX:
   // Move all .modal elements directly to document.body to prevent
   // them from being trapped inside .glass-panel (which has backdrop-filter)

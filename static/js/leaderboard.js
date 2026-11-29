@@ -49,7 +49,7 @@ function initLiveLeaderboard(tournamentId, viewMode = 'overall', isSingleMatch =
       const winsDisplay = row.wins_display || `${row.winner_term || 'WWCD'} × ${row.wins || 0}`;
 
       const winsTd = isOverall
-        ? `<td class="text-center"><span class="badge bg-elevated border border-subtle text-cyan px-2 py-1 fw-bold wins-badge">${winsDisplay}</span></td>`
+        ? `<td class="text-center" data-label="Wins"><span class="badge bg-elevated border border-subtle text-cyan px-2 py-1 fw-bold wins-badge">${winsDisplay}</span></td>`
         : '';
 
       html += `
@@ -62,10 +62,10 @@ function initLiveLeaderboard(tournamentId, viewMode = 'overall', isSingleMatch =
             </div>
           </td>
           ${winsTd}
-          <td class="text-center text-cyan fw-bold">${row.total_kills}</td>
-          <td class="text-center pts-col">${row.total_kill_points}</td>
-          <td class="text-center pts-col">${row.total_rank_points}</td>
-          <td class="text-center"><span class="total-points-badge">${row.total_points}</span></td>
+          <td class="text-center text-cyan fw-bold" data-label="Total Kills">${row.total_kills}</td>
+          <td class="text-center pts-col" data-label="Kill Pts">${row.total_kill_points}</td>
+          <td class="text-center pts-col" data-label="Placement Pts">${row.total_rank_points}</td>
+          <td class="text-center" data-label="Total Points"><span class="total-points-badge">${row.total_points}</span></td>
         </tr>
       `;
     });

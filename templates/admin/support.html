@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArenaX Admin — Support &amp; Disputes</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+  <div class="cyber-bg"></div>
+
+  <div class="admin-wrapper">
+    {% include 'layout/sidebar.html' %}
+
+    <div class="admin-content">
+      <div class="admin-topbar">
+        <div>
+          <h4 class="brand-font mb-0 text-white"><i class="bi bi-headset text-cyan me-2"></i>Support &amp; Disputes</h4>
+          <span class="text-secondary small">Review player complaints, tournament disputes, evidence screenshots, and issue official replies.</span>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-panel text-white border-{{ category }} mb-3" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <!-- Statistics Cards (MySQL) -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-xl">
+          <div class="glass-panel p-3 support-stat-card">
+            <div class="text-secondary small text-uppercase">
+              {% if session.get('admin_role') == 'superadmin' %}Total Complaints{% else %}Total My Tickets{% endif %}
+            </div>
+            <div class="brand-font fs-3 text-white mt-1">{{ stats.total }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+          <div class="glass-panel p-3 support-stat-card">
+            <div class="text-warning small text-uppercase">Pending</div>
+            <div class="brand-font fs-3 text-warning mt-1">{{ stats.pending }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+          <div class="glass-panel p-3 support-stat-card">
+            <div class="text-info small text-uppercase">Under Review</div>
+            <div class="brand-font fs-3 text-info mt-1">{{ stats.under_review }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-6 col-xl">
+          <div class="glass-panel p-3 support-stat-card">
+            <div class="text-success small text-uppercase">Resolved</div>
+            <div class="brand-font fs-3 text-success mt-1">{{ stats.resolved }}</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl">
+          <div class="glass-panel p-3 support-stat-card">
+            <div class="text-danger small text-uppercase">Rejected</div>
+            <div class="brand-font fs-3 text-danger mt-1">{{ stats.rejected }}</div>
+          </div>
+        </div>
+        {% if session.get('admin_role') == 'superadmin' %}
+        <div class="col-12 col-md-6 col-xl">
+          <div class="glass-panel p-3 support-stat-card">
+            <div class="text-cyan small text-uppercase">Unassigned</div>
+            <div class="brand-font fs-3 text-cyan mt-1">{{ stats.unassigned }}</div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Search & Filter Controls -->
+      <div class="glass-panel p-4 mb-4">
+        <form method="GET" action="{{ url_for('admin.support_tickets') }}" class="row g-3 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label text-cyan small sub-font">Search Ticket / Player / Email</label>
+            <input type="text" name="q" value="{{ filters.q }}" class="form-control cyber-input form-control-sm" placeholder="AX-2026-..., name, email">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label text-cyan small sub-font">Category</label>
+            <select name="category" class="form-select cyber-select form-select-sm">
+              <option value="">All Categories</option>
+              {% for cat in categories %}
+                <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label text-cyan small sub-font">Status</label>
+            <select name="status" class="form-select cyber-select form-select-sm">
+              <option value="">All Statuses</option>
+              {% for st in statuses %}
+                <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label text-cyan small sub-font">Tournament</label>
+            <select name="tournament_id" class="form-select cyber-select form-select-sm">
+              <option value="">All Tournaments</option>
+              {% for t in tournaments %}
+                <option value="{{ t.id }}" {% if filters.tournament_id == t.id %}selected{% endif %}>{{ t.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if session.get('admin_role') == 'superadmin' %}
+          <div class="col-md-2">
+            <label class="form-label text-cyan small sub-font">Assigned Admin</label>
+            <select name="assigned_admin_id" class="form-select cyber-select form-select-sm">
+              <option value="">All Admins</option>
+              {% for adm in all_admins %}
+                <option value="{{ adm.id }}" {% if filters.assigned_admin_id == adm.id %}selected{% endif %}>{{ adm.username }} ({{ adm.role }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label text-cyan small sub-font">Assignment</label>
+            <select name="assignment_status" class="form-select cyber-select form-select-sm">
+              <option value="">All</option>
+              <option value="Assigned" {% if filters.assignment_status == 'Assigned' %}selected{% endif %}>Assigned</option>
+              <option value="Unassigned" {% if filters.assignment_status == 'Unassigned' %}selected{% endif %}>Unassigned</option>
+              <option value="Main Admin" {% if filters.assignment_status == 'Main Admin' %}selected{% endif %}>Main Admin</option>
+            </select>
+          </div>
+          {% endif %}
+          <div class="col-md-2">
+            <label class="form-label text-cyan small sub-font">Date From</label>
+            <input type="date" name="date_from" value="{{ filters.date_from }}" class="form-control cyber-input form-control-sm">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label text-cyan small sub-font">Date To</label>
+            <input type="date" name="date_to" value="{{ filters.date_to }}" class="form-control cyber-input form-control-sm">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label text-cyan small sub-font">Sort Order</label>
+            <select name="sort" class="form-select cyber-select form-select-sm">
+              <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest First</option>
+              <option value="oldest" {% if filters.sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+            </select>
+          </div>
+          <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-cyber-cyan btn-sm w-100" title="Apply Filters">
+              <i class="bi bi-funnel-fill me-1"></i>Filter
+            </button>
+            <a href="{{ url_for('admin.support_tickets') }}" class="btn btn-outline-secondary btn-sm" title="Reset">
+              <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+          </div>
+        </form>
+      </div>
+
+      <!-- Complaints Table -->
+      <div class="glass-panel p-4 glass-panel-glow-purple">
+        <div class="table-responsive">
+          <table class="table admin-table align-middle">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Ticket Code</th>
+                <th>Player Name</th>
+                <th>Player Email</th>
+                <th>Category</th>
+                <th>Subject</th>
+                <th>Tournament</th>
+                {% if session.get('admin_role') == 'superadmin' %}
+                <th>Assigned Admin</th>
+                {% endif %}
+                <th>Submitted</th>
+                <th>Status</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in tickets %}
+                {% if t.status in ['Open', 'Pending'] %}
+                  {% set s_label, s_cls, s_icon = 'Pending', 'support-status-pending', 'bi-hourglass-split' %}
+                {% elif t.status in ['In Progress', 'Under Review'] %}
+                  {% set s_label, s_cls, s_icon = 'Under Review', 'support-status-review', 'bi-search' %}
+                {% elif t.status == 'Resolved' %}
+                  {% set s_label, s_cls, s_icon = 'Resolved', 'support-status-resolved', 'bi-check-circle-fill' %}
+                {% else %}
+                  {% set s_label, s_cls, s_icon = 'Rejected', 'support-status-rejected', 'bi-x-circle-fill' %}
+                {% endif %}
+                <tr>
+                  <td class="text-muted small fw-bold">#{{ t.ticket_id }}</td>
+                  <td><span class="ticket-code-pill">{{ t.ticket_code }}</span></td>
+                  <td class="text-white fw-semibold">{{ t.user_name }}</td>
+                  <td class="text-secondary small">{{ t.user_email }}</td>
+                  <td><span class="badge bg-elevated border border-subtle text-cyan">{{ t.category }}</span></td>
+                  <td class="text-white">{{ t.subject }}</td>
+                  <td class="small text-secondary">{{ t.tournament_title or 'General / None' }}</td>
+                  {% if session.get('admin_role') == 'superadmin' %}
+                  <td class="small">
+                    {% if t.assignment_status == 'Unassigned' %}
+                      <span class="badge bg-warning text-dark">Unassigned</span>
+                    {% elif t.assignment_status == 'Main Admin' %}
+                      <span class="badge bg-purple">{{ t.assigned_admin_name or 'Main Admin' }}</span>
+                    {% else %}
+                      <span class="text-cyan">{{ t.assigned_admin_name or '—' }}</span>
+                    {% endif %}
+                  </td>
+                  {% endif %}
+                  <td class="small text-secondary text-nowrap">{{ t.created_at.strftime('%d %b %Y') if t.created_at else '—' }}</td>
+                  <td>
+                    <span class="support-status-badge {{ s_cls }}">
+                      <i class="bi {{ s_icon }}"></i>{{ s_label }}
+                    </span>
+                  </td>
+                  <td class="text-end">
+                    <a href="{{ url_for('admin.support_ticket_detail', ticket_id=t.ticket_id) }}" class="btn btn-cyber-outline btn-sm py-1 px-2 text-nowrap">
+                      <i class="bi bi-eye me-1"></i>View Details
+                    </a>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="10" class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox display-6 d-block mb-2"></i>
+                    No support complaints match your filters.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

@@ -1,9 +1,40 @@
+<!-- ArenaX Admin Mobile Top Navbar (visible < 992px) -->
+<div class="admin-mobile-bar d-lg-none">
+  <div class="d-flex align-items-center gap-2">
+    <button type="button" id="adminSidebarToggle" class="btn btn-cyber-outline btn-sm admin-hamburger-btn" aria-label="Open Admin Menu">
+      <i class="bi bi-list fs-5"></i>
+    </button>
+    <a href="{{ url_for('admin.dashboard') }}" class="ax-brand fs-5 text-decoration-none">
+      <span>ARENA</span><span class="brand-x">X</span> <small class="badge bg-danger ms-1" style="font-size: 0.65rem;">ADMIN</small>
+    </a>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <a href="{{ url_for('admin.support_tickets') }}" class="btn btn-cyber-outline btn-sm position-relative px-2 py-1" title="Support &amp; Disputes">
+      <i class="bi bi-headset text-info"></i>
+      {% if admin_pending_support_count and admin_pending_support_count > 0 %}
+        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.6rem;">
+          {{ admin_pending_support_count }}
+        </span>
+      {% endif %}
+    </a>
+    <span class="badge bg-elevated border border-subtle text-cyan px-2 py-1 d-none d-sm-inline-flex align-items-center gap-1">
+      <i class="bi bi-person-badge"></i>{{ session.get('admin_username', 'Admin') }}
+    </span>
+  </div>
+</div>
+
+<!-- Off-Canvas Backdrop Overlay -->
+<div id="adminSidebarBackdrop" class="admin-sidebar-backdrop"></div>
+
 <!-- ArenaX Admin Sidebar Navigation -->
-<div class="admin-sidebar">
-  <div class="brand">
+<div class="admin-sidebar" id="adminSidebar">
+  <div class="brand d-flex justify-content-between align-items-center">
     <a href="{{ url_for('admin.dashboard') }}" class="ax-brand fs-4">
       <span>ARENA</span><span class="brand-x">X</span> <small class="badge bg-danger ms-1 fs-6">ADMIN</small>
     </a>
+    <button type="button" id="adminSidebarClose" class="btn btn-sm btn-outline-secondary d-lg-none" aria-label="Close Admin Menu">
+      <i class="bi bi-x-lg"></i>
+    </button>
   </div>
 
   <ul class="sidebar-menu">
@@ -50,6 +81,14 @@
     <li>
       <a href="{{ url_for('admin.bans') }}" class="{% if request.endpoint == 'admin.bans' %}active{% endif %}">
         <i class="bi bi-slash-circle text-danger"></i> Ban Management
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('admin.support_tickets') }}" class="{% if 'support' in request.endpoint %}active{% endif %} justify-content-between">
+        <span><i class="bi bi-headset text-info"></i> Support &amp; Disputes</span>
+        {% if admin_pending_support_count and admin_pending_support_count > 0 %}
+          <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.68rem;">{{ admin_pending_support_count }}</span>
+        {% endif %}
       </a>
     </li>
     <li>
