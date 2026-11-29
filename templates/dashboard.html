@@ -5,19 +5,22 @@
 {% block content %}
 <div class="container py-5">
   <!-- Dashboard Header -->
-  <div class="glass-panel p-4 mb-4 glass-panel-glow-cyan">
+  <div class="glass-panel p-4 mb-4 glass-panel-glow-cyan fade-in-up">
     <div class="row align-items-center">
       <div class="col-md-8">
-        <span class="badge bg-purple bg-opacity-25 text-purple border border-purple mb-2">PLAYER PORTAL</span>
-        <h2 class="brand-font mb-1 text-white">Welcome back, <span class="text-cyan">{{ user.name }}</span></h2>
-        <p class="text-muted small mb-0">UID: <span class="text-white">{{ user.in_game_uid or 'Not Assigned' }}</span> | Email: {{ user.email }}</p>
+        <span class="badge mb-2 px-3 py-1" style="background:rgba(168,85,247,.15); color:var(--color-purple); border:1px solid rgba(168,85,247,.3); font-family:var(--font-ui); font-size:.72rem; letter-spacing:.5px; text-transform:uppercase;">PLAYER PORTAL</span>
+        <h2 class="brand-font mb-1" style="color:var(--text-primary);">Welcome back, <span style="color:var(--accent-primary);">{{ user.name }}</span></h2>
+        <p class="small mb-0" style="color:var(--text-muted);">
+          {% if user.in_game_uid %}UID: <span style="color:var(--text-secondary);">{{ user.in_game_uid }}</span> &nbsp;|&nbsp; {% endif %}
+          Email: <span style="color:var(--text-secondary);">{{ user.email }}</span>
+        </p>
       </div>
       <div class="col-md-4 text-md-end mt-3 mt-md-0">
-        <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-cyber-cyan btn-sm me-2">
+        <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-primary btn-sm me-2">
           <i class="bi bi-plus-circle me-1"></i>Join Tournament
         </a>
-        <a href="{{ url_for('profile.profile_settings') }}" class="btn btn-cyber-outline btn-sm">
-          <i class="bi bi-gear me-1"></i>Profile Settings
+        <a href="{{ url_for('profile.profile_settings') }}" class="btn btn-outline btn-sm">
+          <i class="bi bi-gear me-1"></i>Settings
         </a>
       </div>
     </div>
@@ -25,21 +28,21 @@
 
   <!-- Metric Badges -->
   <div class="row g-3 mb-4">
-    <div class="col-md-4">
+    <div class="col-md-4 fade-in-up anim-delay-100">
       <div class="glass-panel stat-card glass-panel-glow-cyan">
-        <div class="stat-number text-cyan">{{ total_tournaments_joined }}</div>
+        <div class="stat-number" style="color:var(--color-cyan);">{{ total_tournaments_joined }}</div>
         <div class="stat-label">Tournaments Enrolled</div>
       </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-4 fade-in-up anim-delay-200">
       <div class="glass-panel stat-card glass-panel-glow-purple">
-        <div class="stat-number text-pink">{{ active_matches }}</div>
+        <div class="stat-number" style="color:var(--color-pink);">{{ active_matches }}</div>
         <div class="stat-label">Active / Live Matches</div>
       </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-4 fade-in-up anim-delay-300">
       <div class="glass-panel stat-card glass-panel-glow-cyan">
-        <div class="stat-number text-yellow">{{ unread_notifs }}</div>
+        <div class="stat-number" style="color:var(--accent-warning);">{{ unread_notifs }}</div>
         <div class="stat-label">Unread Notifications</div>
       </div>
     </div>
@@ -47,97 +50,114 @@
 
   <div class="row g-4">
     <!-- Registered Tournaments & Room Credentials -->
-    <div class="col-lg-8">
+    <div class="col-lg-8 fade-in-up anim-delay-200">
       <div class="glass-panel p-4 h-100">
         <div class="d-flex justify-content-between align-items-center mb-4">
-          <h4 class="brand-font mb-0"><i class="bi bi-controller text-cyan me-2"></i>My Registered Squads</h4>
-          <span class="text-muted small">Live match credentials update here automatically</span>
+          <h4 class="brand-font mb-0" style="color:var(--text-primary);">
+            <i class="bi bi-controller me-2" style="color:var(--color-cyan);"></i>My Registered Squads
+          </h4>
+          <span class="small" style="color:var(--text-muted);">Live credentials update here automatically</span>
         </div>
 
         {% if registered_tournaments %}
           <div class="d-flex flex-column gap-3">
             {% for t in registered_tournaments %}
-              <div class="glass-panel p-3 border-secondary border-opacity-50">
+              <div class="glass-panel p-3" style="border-color:var(--border-medium);">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                   <div>
-                    <h5 class="text-white brand-font mb-1">{{ t.tournament_title }}</h5>
-                    <span class="badge bg-dark border border-secondary text-cyan me-2">{{ t.tournament_game }}</span>
-                    <span class="badge {% if t.tournament_status == 'Ongoing' %}bg-danger{% elif t.tournament_status == 'Upcoming' %}bg-info{% else %}bg-secondary{% endif %}">
+                    <h5 class="brand-font mb-1" style="color:var(--text-primary);">{{ t.tournament_title }}</h5>
+                    <span class="badge me-2" style="background:var(--bg-elevated); color:var(--color-cyan); border:1px solid var(--border-medium); font-family:var(--font-ui);">{{ t.tournament_game }}</span>
+                    <span class="badge {% if t.tournament_status == 'Ongoing' %}badge-neon badge-neon-ongoing{% elif t.tournament_status == 'Upcoming' %}badge-neon badge-neon-upcoming{% else %}badge-neon badge-neon-completed{% endif %}">
                       {{ t.tournament_status }}
                     </span>
                   </div>
-                  <span class="text-purple fw-bold sub-font fs-6">Team: {{ t.team_name }}</span>
+                  <div class="d-flex align-items-center gap-2">
+                    <img src="{{ url_for('static', filename='uploads/teams/' ~ t.logo_image) if t.logo_image and t.logo_image != 'default_team.png' else url_for('static', filename='images/default_team.png') }}"
+                         alt="{{ t.team_name }}"
+                         class="rounded-circle border border-secondary"
+                         style="width: 24px; height: 24px; object-fit: cover;"
+                         onerror="this.src='{{ url_for('static', filename='images/default_team.png') }}';">
+                    <span class="fw-bold sub-font fs-6" style="color:var(--color-purple);">{{ t.team_name }}</span>
+                  </div>
                 </div>
 
-                <div class="row g-2 small text-muted my-2">
-                  <div class="col-6">Match Date: <span class="text-white">{{ t.match_date }}</span></div>
-                  <div class="col-6 text-end">Match Time: <span class="text-white">{{ t.match_time }}</span></div>
+                <div class="row g-2 small my-2" style="color:var(--text-muted);">
+                  <div class="col-6">Match Date: <span style="color:var(--text-primary);">{{ t.match_date }}</span></div>
+                  <div class="col-6 text-end">Match Time: <span style="color:var(--text-primary);">{{ t.match_time }}</span></div>
                 </div>
 
-                <!-- PRE-MATCH ROOM ACCESS CREDENTIALS BOX -->
-                {% if t.room_id %}
-                  <div class="bg-dark p-3 rounded border border-cyan mt-2">
+                <!-- Match Access Status (Credentials sent directly to IGL email, never exposed on general dashboard) -->
+                {% if t.get('credentials_released') or t.get('room_release_status') == 'Released' %}
+                  <div class="p-3 rounded mt-2" style="background:rgba(34,211,238,.06); border:1px solid rgba(34,211,238,.25);">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                      <span class="text-cyan fw-bold sub-font"><i class="bi bi-broadcast me-1 text-pink"></i>MATCH ROOM ACCESS DETAILS</span>
-                      <span class="badge bg-success">ROOM LIVE</span>
+                      <span class="fw-bold sub-font" style="color:var(--color-cyan);">
+                        <i class="bi bi-shield-check me-1 text-success"></i>MATCH ACCESS DISPATCHED
+                      </span>
+                      <span class="badge" style="background:rgba(16,185,129,.15); color:var(--accent-success); border:1px solid rgba(16,185,129,.3);">RELEASED TO IGL</span>
                     </div>
-                    <div class="row g-2 text-center mt-1">
-                      <div class="col-6">
-                        <div class="bg-black p-2 rounded border border-secondary">
-                          <small class="text-muted d-block" style="font-size: 11px;">ROOM ID</small>
-                          <span class="text-cyan fw-bold fs-5 font-monospace">{{ t.room_id }}</span>
-                        </div>
-                      </div>
-                      <div class="col-6">
-                        <div class="bg-black p-2 rounded border border-secondary">
-                          <small class="text-muted d-block" style="font-size: 11px;">PASSWORD</small>
-                          <span class="text-pink fw-bold fs-5 font-monospace">{{ t.room_password }}</span>
-                        </div>
-                      </div>
-                    </div>
+                    <p class="small mb-0" style="color:var(--text-secondary);">
+                      Room credentials have been securely dispatched via email to Team Captain (<strong style="color:var(--text-primary);">{{ t.leader_email }}</strong>). Check inbox/spam folder for match access.
+                    </p>
+                  </div>
+                {% elif t.get('seconds_until_release', 0) > 0 %}
+                  <div class="p-2 rounded text-center small mt-2" style="background:rgba(245,158,11,.07); border:1px solid rgba(245,158,11,.2); color:var(--accent-warning);">
+                    <i class="bi bi-clock me-1"></i>Room credentials will be emailed to Captain (IGL) <span class="fw-bold countdown-timer" data-seconds="{{ t.seconds_until_release }}"></span>
                   </div>
                 {% else %}
-                  <div class="bg-dark p-2 rounded text-center small text-muted border border-secondary border-opacity-25 mt-2">
-                    <i class="bi bi-clock-history me-1"></i> Room ID & Password will be released here 15 mins before match start.
+                  <div class="p-2 rounded text-center small mt-2" style="background:var(--bg-elevated); border:1px solid var(--border-subtle); color:var(--text-muted);">
+                    <i class="bi bi-shield-lock me-1"></i> Room ID &amp; Password are sent securely to Captain (IGL) email {{ t.release_lead_minutes or 15 }} mins before match start.
                   </div>
                 {% endif %}
 
-                <div class="d-flex justify-content-end gap-2 mt-3">
-                  <a href="{{ url_for('tournament.tournament_details', tourney_id=t.tournament_id) }}" class="btn btn-cyber-outline btn-sm">Tournament Info</a>
-                  <a href="{{ url_for('leaderboard.live_leaderboard', tournament_id=t.tournament_id) }}" class="btn btn-cyber-cyan btn-sm"><i class="bi bi-trophy-fill me-1"></i>Live Standings</a>
+                <div class="d-flex justify-content-end align-items-center gap-2 mt-3">
+                  {% if not t.room_credentials_sent %}
+                    <a href="{{ url_for('tournament.edit_registration', team_id=t.id) }}" class="btn btn-warning btn-sm">
+                      <i class="bi bi-pencil-square me-1"></i>Edit Squad
+                    </a>
+                  {% else %}
+                    <span class="badge bg-secondary d-inline-flex align-items-center" title="Editing locked because room credentials have already been dispatched">
+                      <i class="bi bi-lock-fill me-1"></i>Locked
+                    </span>
+                  {% endif %}
+                  <a href="{{ url_for('tournament.tournament_details', tourney_id=t.tournament_id) }}" class="btn btn-outline btn-sm">Tournament Info</a>
+                  <a href="{{ url_for('leaderboard.live_leaderboard', tournament_id=t.tournament_id) }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-trophy-fill me-1"></i>Live Standings
+                  </a>
                 </div>
               </div>
             {% endfor %}
           </div>
         {% else %}
-          <div class="text-center py-5 text-muted">
-            <i class="bi bi-controller display-4 d-block mb-3 text-secondary"></i>
-            <h5>No Tournament Registrations Yet</h5>
-            <p class="small">Assemble your squad and join your first tournament now.</p>
-            <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-cyber-cyan btn-sm mt-2">Explore Tournaments</a>
+          <div class="text-center py-5">
+            <i class="bi bi-controller display-4 d-block mb-3" style="color:var(--text-muted);"></i>
+            <h5 style="color:var(--text-secondary);">No Tournament Registrations Yet</h5>
+            <p class="small" style="color:var(--text-muted);">Assemble your squad and join your first tournament now.</p>
+            <a href="{{ url_for('tournament.tournament_list') }}" class="btn btn-primary btn-sm mt-2">Explore Tournaments</a>
           </div>
         {% endif %}
       </div>
     </div>
 
-    <!-- Activity & Notifications Sidebar -->
-    <div class="col-lg-4">
+    <!-- Notifications Sidebar -->
+    <div class="col-lg-4 fade-in-up anim-delay-300">
       <div class="glass-panel p-4 h-100">
-        <h4 class="brand-font mb-4"><i class="bi bi-bell text-warning me-2"></i>Notifications</h4>
+        <h4 class="brand-font mb-4" style="color:var(--text-primary);">
+          <i class="bi bi-bell me-2" style="color:var(--accent-warning);"></i>Notifications
+        </h4>
         {% if notifications %}
           <div class="d-flex flex-column gap-2">
             {% for n in notifications %}
-              <div class="p-2 rounded bg-dark border border-secondary border-opacity-50 small">
-                <div class="d-flex justify-content-between text-white fw-bold mb-1">
-                  <span>{{ n.title }}</span>
-                  <span class="text-muted" style="font-size:10px;">{{ n.created_at.strftime('%d %b') if n.created_at else '' }}</span>
+              <div class="p-3 rounded" style="background:var(--bg-elevated); border:1px solid var(--border-subtle);">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="fw-bold" style="font-size:.85rem; color:var(--text-primary);">{{ n.title }}</span>
+                  <span style="font-size:.7rem; color:var(--text-muted);">{{ n.created_at.strftime('%d %b') if n.created_at else '' }}</span>
                 </div>
-                <p class="text-muted mb-0" style="font-size:12px;">{{ n.message }}</p>
+                <p class="mb-0" style="font-size:.8rem; color:var(--text-secondary);">{{ n.message }}</p>
               </div>
             {% endfor %}
           </div>
         {% else %}
-          <p class="text-muted small text-center py-4">No recent notifications.</p>
+          <p class="text-center py-4" style="color:var(--text-muted);">No recent notifications.</p>
         {% endif %}
       </div>
     </div>

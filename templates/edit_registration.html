@@ -1,0 +1,152 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Edit Squad Registration for {{ tournament.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="glass-panel p-4 p-md-5">
+        <div class="mb-4 text-center">
+          <span class="badge bg-warning bg-opacity-25 text-warning border border-warning mb-2">REGISTRATION MANAGEMENT</span>
+          <h2 class="brand-font text-primary">EDIT SQUAD <span class="text-accent">REGISTRATION</span></h2>
+          <p class="text-secondary small">Tournament: <strong class="text-primary">{{ tournament.title }}</strong> ({{ tournament.game }})</p>
+          <div class="alert alert-info bg-opacity-10 border border-info small text-start mt-3">
+            <i class="bi bi-info-circle-fill me-2"></i>
+            You may correct player names, UIDs, and squad details prior to room credential delivery. Once match room credentials (ID &amp; Password) are dispatched to the IGL, editing will be permanently locked for this tournament.
+          </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('tournament.edit_registration', team_id=team.id) }}" enctype="multipart/form-data">
+          <!-- Section 1: Captain & Team Information -->
+          <h5 class="text-cyan brand-font mb-3 border-bottom border-secondary pb-2">
+            <i class="bi bi-shield-check me-2"></i>1. Team &amp; Captain Details
+          </h5>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Team / Clan Name *</label>
+              <input type="text" name="team_name" class="form-control cyber-input" 
+                     value="{{ form.get('team_name', team.team_name) }}" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Replace Team Logo (Optional)</label>
+              <input type="file" name="team_logo" class="form-control cyber-input" accept="image/png, image/jpeg, image/webp" id="teamLogoInput" onchange="previewLogo(event)">
+              <div id="logoPreviewContainer" class="mt-2" style="{% if team.logo_image and team.logo_image != 'default_team.png' %}display: block;{% else %}display: none;{% endif %}">
+                <img id="logoPreview" 
+                     src="{{ url_for('static', filename='uploads/teams/' ~ team.logo_image) if team.logo_image and team.logo_image != 'default_team.png' else '' }}" 
+                     alt="Logo Preview" style="max-width: 80px; max-height: 80px; border-radius: 8px; border: 2px solid #00f0ff;">
+                <button type="button" class="btn btn-sm btn-outline-danger ms-2" onclick="clearLogo()">Remove</button>
+              </div>
+              <small class="text-muted">Supported: PNG, JPG, JPEG, WEBP (Max 5MB)</small>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Leader / Captain Full Name *</label>
+              <input type="text" name="leader_name" class="form-control cyber-input" 
+                     value="{{ form.get('leader_name', team.leader_name) }}" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Leader Email (Room Credentials Recipient)</label>
+              <input type="email" class="form-control cyber-input text-muted" 
+                     value="{{ team.leader_email }}" readonly disabled>
+              <small class="text-muted">Linked to your registered account.</small>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Leader In-Game UID *</label>
+              <input type="text" name="leader_uid" class="form-control cyber-input" 
+                     value="{{ form.get('leader_uid', team.leader_uid) }}" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label sub-font text-white">Contact / WhatsApp Number *</label>
+              <input type="text" name="leader_phone" class="form-control cyber-input" 
+                     value="{{ form.get('leader_phone', team.leader_phone) }}" required>
+            </div>
+          </div>
+
+          <!-- Section 2: Squad Roster (Game-Specific) -->
+          <h5 class="text-secondary brand-font mb-3 border-bottom border-subtle pb-2">
+            <i class="bi bi-people me-2"></i>2. {{ roster_size }}-Player Squad Lineup
+          </h5>
+
+          {% set f_names = form.getlist('player_name[]') if form else [] %}
+          {% set f_uids = form.getlist('player_uid[]') if form else [] %}
+          {% set f_roles = form.getlist('player_role[]') if form else [] %}
+
+          {% for i in range(1, roster_size + 1) %}
+            {% set existing_p = roster[i - 1] if roster and roster|length >= i else None %}
+            {% set current_ign = f_names[i - 1] if f_names and f_names|length >= i else (existing_p.player_name if existing_p else '') %}
+            {% set current_uid = f_uids[i - 1] if f_uids and f_uids|length >= i else (existing_p.in_game_uid if existing_p else '') %}
+            {% set current_role = f_roles[i - 1] if f_roles and f_roles|length >= i else (existing_p.player_role if existing_p else '') %}
+
+            <div class="p-3 bg-elevated rounded border border-subtle mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-secondary">PLAYER {{ i }} {% if i == 1 %}(CAPTAIN / IGL){% endif %}</span>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-5">
+                  <label class="form-label text-secondary small">In-Game Name (IGN) *</label>
+                  <input type="text" name="player_name[]" class="form-control cyber-input form-control-sm" 
+                         value="{{ current_ign }}" placeholder="IGN" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label text-secondary small">In-Game UID *</label>
+                  <input type="text" name="player_uid[]" class="form-control cyber-input form-control-sm" 
+                         value="{{ current_uid }}" placeholder="UID" required>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label text-secondary small">Squad Role</label>
+                  {% if is_bgmi and i == 1 %}
+                    <input type="hidden" name="player_role[]" value="IGL">
+                    <input type="text" class="form-control cyber-input form-control-sm text-cyan fw-bold" value="IGL (Designated Captain)" readonly disabled>
+                  {% else %}
+                    <select name="player_role[]" class="form-select cyber-select form-control-sm">
+                      {% for role in player_roles %}
+                        {% if is_bgmi and role == 'IGL' %}
+                          {# Skip IGL for non-captain #}
+                        {% else %}
+                          <option value="{{ role }}" {% if current_role == role or (not current_role and loop.index == i) %}selected{% endif %}>{{ role }}</option>
+                        {% endif %}
+                      {% endfor %}
+                    </select>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+
+          <div class="d-flex gap-3 mt-4">
+            <a href="{{ url_for('tournament.tournament_details', tourney_id=tournament.id) }}" class="btn btn-cyber-outline">Cancel</a>
+            <button type="submit" class="btn btn-cyber-cyan flex-grow-1 py-3">Save Registration Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewLogo(event) {
+  const file = event.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById('logoPreview').src = e.target.result;
+      document.getElementById('logoPreviewContainer').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function clearLogo() {
+  document.getElementById('teamLogoInput').value = '';
+  document.getElementById('logoPreview').src = '';
+  document.getElementById('logoPreviewContainer').style.display = 'none';
+}
+</script>
+{% endblock %}

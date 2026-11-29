@@ -1,8 +1,8 @@
 import os
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
 from config import config_by_name, Config
 from utils.db import init_db_pool, query_db, execute_db
-from utils.helper import get_unread_notification_count
+from utils.helper import get_unread_notification_count, strip_room_credentials
 from models import Tournament, Team, Match, User
 from utils.logger import app_logger, error_logger
 from utils.oauth import init_oauth
@@ -28,9 +28,26 @@ def create_app(config_name="default"):
     )
     app.config.from_object(config_by_name.get(config_name, config_by_name["default"]))
 
-    # Initialize connection pool
+    # Initialize connection pool & auto-migrate schema
     with app.app_context():
         init_db_pool()
+
+    # Ensure authentic 16:9 game cover artworks are present
+    try:
+        from create_game_covers import generate_all
+        bgmi_path = os.path.join(app.static_folder, "images", "games", "bgmi-cover.webp")
+        if not os.path.exists(bgmi_path) or os.path.getsize(bgmi_path) < 20000:
+            generate_all()
+    except Exception as e:
+        app_logger.warning(f"Game cover asset check: {e}")
+
+    # Start automated background match credential email scheduler
+    try:
+        from utils.scheduler import start_scheduler
+        if not app.config.get("TESTING"):
+            start_scheduler()
+    except Exception as e:
+        app_logger.warning(f"Scheduler startup: {e}")
     
     # Initialize OAuth
     oauth, google = init_oauth(app)
@@ -68,22 +85,58 @@ def create_app(config_name="default"):
     @app.route("/")
     def home():
         featured_tournaments = Tournament.get_all(limit=6)
+        featured_tournaments = strip_room_credentials(featured_tournaments)
         total_tournaments = Tournament.count()
         total_teams = Team.count()
         total_matches = Match.count()
+
+        from utils.games import canonicalize_game
+        counts_res = query_db("SELECT game, COUNT(id) as count FROM tournaments GROUP BY game")
+        game_counts = {}
+        for row in (counts_res or []):
+            canon = canonicalize_game(row.get("game") or "")
+            if canon:
+                game_counts[canon] = game_counts.get(canon, 0) + int(row.get("count") or 0)
+
+        from models import GameBanner
+        game_banners = GameBanner.get_all_paths()
 
         return render_template(
             "home.html",
             featured_tournaments=featured_tournaments,
             total_tournaments=total_tournaments,
             total_teams=total_teams,
-            total_matches=total_matches
+            total_matches=total_matches,
+            game_counts=game_counts,
+            game_banners=game_banners
         )
 
     @app.route("/news")
     def latest_news():
-        news_items = query_db("SELECT * FROM news WHERE is_published = 1 ORDER BY id DESC")
+        from models import News
+        user_id = session.get("user_id")
+        news_items = News.get_all(only_published=True)
+        for item in news_items:
+            item["user_has_liked"] = News.has_user_liked(item["id"], user_id) if user_id else False
         return render_template("latest_news.html", news_list=news_items)
+
+    @app.route("/api/news/<int:news_id>/like", methods=["POST"])
+    def toggle_news_like(news_id):
+        from models import News
+        user_id = session.get("user_id")
+        if not user_id:
+            return jsonify({"success": False, "message": "Please sign in to like news posts.", "requires_login": True}), 401
+
+        news = News.get_by_id(news_id)
+        if not news or not news.get("is_published"):
+            return jsonify({"success": False, "message": "Article not found or unavailable."}), 404
+
+        result = News.toggle_like(news_id, user_id)
+        return jsonify({
+            "success": True,
+            "liked": result["liked"],
+            "likes_count": result["likes_count"]
+        })
 
     @app.route("/faq")
     def faq_page():

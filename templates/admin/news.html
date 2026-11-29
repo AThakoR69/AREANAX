@@ -1,0 +1,205 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — News Dispatch Management (Super Admin){% endblock %}
+
+{% block content %}
+<div class="admin-wrapper">
+  {% include 'layout/sidebar.html' %}
+
+  <div class="admin-content">
+    <div class="admin-topbar">
+      <div>
+        <h4 class="brand-font mb-0 text-white"><i class="bi bi-newspaper text-info me-2"></i>News & Dispatch Management</h4>
+        <span class="text-secondary small">Super Admin Control: Create, edit, publish and manage platform news and announcements.</span>
+      </div>
+      <div>
+        <button class="btn btn-cyber-cyan" data-bs-toggle="modal" data-bs-target="#createNewsModal">
+          <i class="bi bi-plus-circle-fill me-1"></i>Publish New Article
+        </button>
+      </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-panel text-white border-{{ category }} mb-3" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- News Articles Table -->
+    <div class="glass-panel p-4 glass-panel-glow-purple">
+      <div class="table-responsive">
+        <table class="table admin-table align-middle">
+          <thead>
+            <tr>
+              <th style="width: 60px;">ID</th>
+              <th>Article Title</th>
+              <th>Category</th>
+              <th>Likes</th>
+              <th>Status</th>
+              <th>Published Date</th>
+              <th class="text-end" style="width: 140px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for n in news_list %}
+              <tr>
+                <td>#{{ n.id }}</td>
+                <td>
+                  <strong class="text-white d-block">{{ n.title }}</strong>
+                  <small class="text-secondary">{{ (n.summary or n.content)[:80] }}...</small>
+                </td>
+                <td>
+                  <span class="badge bg-purple">{{ n.category }}</span>
+                </td>
+                <td>
+                  <span class="badge bg-elevated border border-subtle text-pink">
+                    <i class="bi bi-heart-fill me-1"></i>{{ n.likes_count or 0 }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge {% if n.is_published %}bg-success{% else %}bg-secondary{% endif %}">
+                    {% if n.is_published %}Published{% else %}Draft / Hidden{% endif %}
+                  </span>
+                </td>
+                <td class="text-secondary small">
+                  {{ n.created_at.strftime('%d %b %Y') if n.created_at else '' }}
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-cyber-outline btn-sm py-1 px-2" data-bs-toggle="modal" data-bs-target="#editNewsModal{{ n.id }}" title="Edit Article">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <form method="POST" action="{{ url_for('admin.delete_news', news_id=n.id) }}" class="d-inline" onsubmit="return confirm('Delete this news article permanently?');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2 ms-1" title="Delete">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center py-4 text-muted">No news articles created yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit News Modals (placed outside .admin-wrapper / .glass-panel so backdrop-filter & overflow don't trap fixed modals) -->
+{% for n in news_list %}
+<div class="modal fade" id="editNewsModal{{ n.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('admin.edit_news', news_id=n.id) }}" enctype="multipart/form-data">
+        <div class="modal-header">
+          <h5 class="modal-title brand-font text-white"><i class="bi bi-pencil-square text-cyan me-2"></i>Edit Article: {{ n.title }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label text-cyan small sub-font">Article Title *</label>
+              <input type="text" name="title" class="form-control cyber-input" value="{{ n.title }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-cyan small sub-font">Category *</label>
+              <select name="category" class="form-select cyber-select">
+                <option value="Tournament" {% if n.category == 'Tournament' %}selected{% endif %}>Tournament</option>
+                <option value="Patch Notes" {% if n.category == 'Patch Notes' %}selected{% endif %}>Patch Notes</option>
+                <option value="Community" {% if n.category == 'Community' %}selected{% endif %}>Community</option>
+                <option value="Championship" {% if n.category == 'Championship' %}selected{% endif %}>Championship</option>
+                <option value="General" {% if n.category == 'General' %}selected{% endif %}>General</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label text-cyan small sub-font">Summary Preview</label>
+              <input type="text" name="summary" class="form-control cyber-input" value="{{ n.summary or '' }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label text-cyan small sub-font">Full Article Content *</label>
+              <textarea name="content" class="form-control cyber-input" rows="6" required>{{ n.content }}</textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-cyan small sub-font">Replace Banner Image (Optional)</label>
+              <input type="file" name="image" class="form-control cyber-input" accept="image/*">
+            </div>
+            <div class="col-md-6 d-flex align-items-center pt-3">
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" name="is_published" value="1" id="publishSwitch{{ n.id }}" {% if n.is_published %}checked{% endif %}>
+                <label class="form-check-label text-white small" for="publishSwitch{{ n.id }}">Published &amp; Visible to Users</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-cyber-cyan btn-sm">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Create News Modal -->
+<div class="modal fade" id="createNewsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('admin.add_news') }}" enctype="multipart/form-data">
+        <div class="modal-header">
+          <h5 class="modal-title brand-font text-white"><i class="bi bi-newspaper text-info me-2"></i>Publish News Article</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label text-cyan small sub-font">Article Title *</label>
+              <input type="text" name="title" class="form-control cyber-input" placeholder="e.g. BGMI Fall Invitational 2026 Grand Finals Announced" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-cyan small sub-font">Category *</label>
+              <select name="category" class="form-select cyber-select">
+                <option value="Tournament" selected>Tournament</option>
+                <option value="Championship">Championship</option>
+                <option value="Patch Notes">Patch Notes</option>
+                <option value="Community">Community</option>
+                <option value="General">General</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label text-cyan small sub-font">Summary Preview</label>
+              <input type="text" name="summary" class="form-control cyber-input" placeholder="Brief 1-2 sentence preview for cards...">
+            </div>
+            <div class="col-12">
+              <label class="form-label text-cyan small sub-font">Full Article Content *</label>
+              <textarea name="content" class="form-control cyber-input" rows="6" placeholder="Write full news article details, rules, and announcements..." required></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-cyan small sub-font">Banner Image</label>
+              <input type="file" name="image" class="form-control cyber-input" accept="image/*">
+            </div>
+            <div class="col-md-6 d-flex align-items-center pt-3">
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" name="is_published" value="1" id="newPublishSwitch" checked>
+                <label class="form-check-label text-white small" for="newPublishSwitch">Publish Immediately</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-cyber-cyan">Create &amp; Publish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

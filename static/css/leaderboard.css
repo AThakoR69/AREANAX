@@ -33,6 +33,7 @@
   font-family: var(--font-sub);
   font-size: 1.05rem;
   font-weight: 600;
+  color: #f1f5f9;
 }
 
 .leaderboard-table tbody tr td:first-child {
@@ -51,6 +52,14 @@
   background: rgba(24, 32, 56, 0.95);
   transform: translateY(-1px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.leaderboard-table .team-row-name {
+  color: #ffffff;
+}
+
+.leaderboard-table .pts-col {
+  color: #94a3b8;
 }
 
 /* Podium Rank Badges */
@@ -93,5 +102,417 @@
   font-family: var(--font-heading);
   font-size: 1.15rem;
   font-weight: 800;
-  color: var(--neon-cyan);
+  color: var(--accent-primary, #3b82f6);
+}
+
+/* ==========================================================================
+   ArenaX Update 6.0: Winner Trophy and Wins Badge
+   ========================================================================== */
+.winner-trophy {
+  display: inline-block;
+  font-size: 1.15rem;
+  line-height: 1;
+  vertical-align: -1px;
+  filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.6));
+}
+
+.wins-badge {
+  font-family: var(--font-heading, sans-serif);
+  font-size: 0.82rem;
+  letter-spacing: 0.5px;
+  background: rgba(0, 240, 255, 0.08) !important;
+  color: var(--color-cyan, #00f0ff) !important;
+  border: 1px solid rgba(0, 240, 255, 0.3) !important;
+  white-space: nowrap;
+}
+
+[data-theme="light"] .wins-badge {
+  background: #f0f9ff !important;
+  color: #0284c7 !important;
+  border: 1px solid #bae6fd !important;
+}
+
+/* ==========================================================================
+   Light Theme Tournament Standings Visibility Fix (Photo 2)
+   ========================================================================== */
+[data-theme="light"] .leaderboard-table {
+  --bs-table-bg: #ffffff !important;
+  --bs-table-color: #1e293b !important;
+  --bs-table-striped-bg: #f8fafc !important;
+  --bs-table-accent-bg: #f8fafc !important;
+}
+
+[data-theme="light"] .leaderboard-table thead th {
+  color: #475569 !important;
+  font-weight: 700 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+[data-theme="light"] .leaderboard-table tbody tr {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  border-radius: 8px;
+}
+
+[data-theme="light"] .leaderboard-table tbody tr td,
+[data-theme="light"] .leaderboard-table > :not(caption) > * > * {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border-top: 1px solid #e2e8f0 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+[data-theme="light"] .leaderboard-table tbody tr td:first-child {
+  border-left: 1px solid #e2e8f0 !important;
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+[data-theme="light"] .leaderboard-table tbody tr td:last-child {
+  border-right: 1px solid #e2e8f0 !important;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+[data-theme="light"] .leaderboard-table tbody tr:hover,
+[data-theme="light"] .leaderboard-table tbody tr:hover td,
+[data-theme="light"] .leaderboard-table tbody tr:hover > * {
+  background: #f8fafc !important;
+  background-color: #f8fafc !important;
+  transform: translateY(-1px);
+}
+
+[data-theme="light"] .leaderboard-table .team-row-name,
+[data-theme="light"] .leaderboard-table span.text-white,
+[data-theme="light"] .leaderboard-table .fw-bold {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="light"] .leaderboard-table .text-cyan {
+  color: #0284c7 !important; /* Ocean blue contrast on white */
+  font-weight: 700 !important;
+}
+
+[data-theme="light"] .leaderboard-table .pts-col {
+  color: #334155 !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="light"] .leaderboard-table .total-points-badge {
+  color: #2563eb !important;
+  font-weight: 800 !important;
+}
+
+[data-theme="light"] .leaderboard-table .rank-other {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+/* ==========================================================================
+   Team Details Modal Dark & Light Mode Visibility Fix (Photo 1)
+   ========================================================================== */
+
+/* Dark Mode Modal Window */
+#teamDetailsModal .modal-content {
+  background: #111625 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(0, 240, 255, 0.25) !important;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8) !important;
+}
+
+#teamDetailsModal .modal-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+#teamDetailsModal .team-modal-heading {
+  color: #ffffff !important;
+}
+
+#teamDetailsModal .team-modal-subtext {
+  color: #94a3b8 !important;
+}
+
+#teamDetailsModal .team-modal-highlight {
+  color: #ffffff !important;
+}
+
+#teamDetailsModal .team-modal-pts-badge {
+  background: rgba(0, 240, 255, 0.08) !important;
+  color: #00f0ff !important;
+  border: 1px solid #00f0ff !important;
+}
+
+/* Reset any Bootstrap table interference */
+#teamDetailsModal .table,
+#teamDetailsModal table,
+.team-modal-table {
+  --bs-table-bg: transparent !important;
+  --bs-table-accent-bg: transparent !important;
+  --bs-table-striped-bg: transparent !important;
+  --bs-table-color: inherit !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #f1f5f9 !important;
+  border-collapse: collapse !important;
+  width: 100%;
+}
+
+#teamDetailsModal .table > :not(caption) > * > *,
+#teamDetailsModal table > :not(caption) > * > *,
+.team-modal-table > :not(caption) > * > * {
+  --bs-table-bg: transparent !important;
+  --bs-table-color: inherit !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+}
+
+/* Modal Table Header — Dark Mode */
+.team-modal-table thead th,
+#teamDetailsModal .table thead th,
+#teamDetailsModal table thead th {
+  background: #171e33 !important;
+  color: #00f0ff !important;
+  font-family: var(--font-heading, sans-serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 10px 14px;
+  border-bottom: 2px solid rgba(0, 240, 255, 0.3) !important;
+  border-top: none !important;
+}
+
+/* Modal Table Body Rows — Dark Mode */
+.team-modal-table tbody tr,
+#teamDetailsModal .table tbody tr,
+#teamDetailsModal table tbody tr {
+  background: #161c2e !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  transition: background 0.15s ease;
+}
+
+.team-modal-table tbody tr:hover,
+#teamDetailsModal .table tbody tr:hover,
+#teamDetailsModal table tbody tr:hover {
+  background: #1f2740 !important;
+}
+
+.team-modal-table tbody tr td,
+#teamDetailsModal .table tbody tr td,
+#teamDetailsModal table tbody tr td {
+  padding: 12px 14px;
+  vertical-align: middle;
+  background: #161c2e !important;
+  box-shadow: none !important;
+  color: #f1f5f9 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-top: none !important;
+}
+
+.team-modal-table tbody tr:hover td,
+#teamDetailsModal .table tbody tr:hover td,
+#teamDetailsModal table tbody tr:hover td {
+  background: #1f2740 !important;
+}
+
+/* Specific Field Visibility in Dark Mode */
+.team-modal-table .player-name,
+#teamDetailsModal .player-name,
+#teamDetailsModal .table tbody td.player-name {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-size: 0.95rem;
+}
+
+.team-modal-table tbody tr td.kills-val,
+.team-modal-table .kills-val,
+#teamDetailsModal .kills-val,
+#teamDetailsModal .table tbody td.kills-val {
+  color: #00f0ff !important; /* Vivid Cyan */
+  font-weight: 800 !important;
+  font-size: 1rem;
+}
+
+.team-modal-table tbody tr td.damage-val,
+.team-modal-table .damage-val,
+#teamDetailsModal .damage-val,
+#teamDetailsModal .table tbody td.damage-val {
+  color: #fbbf24 !important; /* Bright High-Contrast Gold/Amber */
+  font-weight: 800 !important;
+  font-size: 1rem;
+}
+
+.team-modal-table .team-role-badge {
+  background: rgba(0, 240, 255, 0.1) !important;
+  color: #38bdf8 !important;
+  border: 1px solid rgba(0, 240, 255, 0.3) !important;
+  font-weight: 600;
+  padding: 4px 10px;
+}
+
+.team-modal-table .match-name,
+#teamDetailsModal .match-name,
+.team-modal-table .match-rank,
+#teamDetailsModal .match-rank {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+.team-modal-table .match-kills,
+#teamDetailsModal .match-kills {
+  color: #00f0ff !important;
+  font-weight: 800 !important;
+}
+
+.team-modal-table .match-pts,
+#teamDetailsModal .match-pts {
+  color: #cbd5e1 !important;
+  font-weight: 600;
+}
+
+.team-modal-table .match-total-pts,
+#teamDetailsModal .match-total-pts {
+  color: #4ade80 !important; /* Bright Lime Green */
+  font-weight: 800 !important;
+  font-size: 1rem;
+}
+
+/* ──────────────────────────────────────────────
+   Light Theme Team Details Modal Visibility
+   ────────────────────────────────────────────── */
+[data-theme="light"] #teamDetailsModal .modal-content {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12) !important;
+}
+
+[data-theme="light"] #teamDetailsModal .modal-header {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+[data-theme="light"] #teamDetailsModal .modal-title {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] #teamDetailsModal .team-modal-heading {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] #teamDetailsModal .team-modal-subtext {
+  color: #475569 !important;
+}
+
+[data-theme="light"] #teamDetailsModal .team-modal-highlight {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] #teamDetailsModal .team-modal-pts-badge {
+  background: #f0f9ff !important;
+  color: #0284c7 !important;
+  border-color: #bae6fd !important;
+}
+
+[data-theme="light"] .team-modal-table,
+[data-theme="light"] #teamDetailsModal .table,
+[data-theme="light"] #teamDetailsModal table {
+  --bs-table-bg: transparent !important;
+  --bs-table-color: inherit !important;
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .team-modal-table thead th,
+[data-theme="light"] #teamDetailsModal .table thead th,
+[data-theme="light"] #teamDetailsModal table thead th {
+  background: #f1f5f9 !important;
+  color: #0284c7 !important;
+  border-bottom: 2px solid #cbd5e1 !important;
+  border-top: none !important;
+}
+
+[data-theme="light"] .team-modal-table tbody tr,
+[data-theme="light"] #teamDetailsModal .table tbody tr,
+[data-theme="light"] #teamDetailsModal table tbody tr {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+[data-theme="light"] .team-modal-table tbody tr:hover,
+[data-theme="light"] #teamDetailsModal .table tbody tr:hover,
+[data-theme="light"] #teamDetailsModal table tbody tr:hover {
+  background: #f8fafc !important;
+}
+
+[data-theme="light"] .team-modal-table tbody tr td,
+[data-theme="light"] #teamDetailsModal .table tbody tr td,
+[data-theme="light"] #teamDetailsModal table tbody tr td {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #1e293b !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  border-top: none !important;
+}
+
+[data-theme="light"] .team-modal-table .player-name,
+[data-theme="light"] #teamDetailsModal .player-name,
+[data-theme="light"] #teamDetailsModal .table tbody td.player-name {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="light"] .team-modal-table tbody tr td.kills-val,
+[data-theme="light"] .team-modal-table .kills-val,
+[data-theme="light"] #teamDetailsModal .kills-val,
+[data-theme="light"] #teamDetailsModal .table tbody td.kills-val {
+  color: #0284c7 !important;
+  font-weight: 800 !important;
+}
+
+[data-theme="light"] .team-modal-table tbody tr td.damage-val,
+[data-theme="light"] .team-modal-table .damage-val,
+[data-theme="light"] #teamDetailsModal .damage-val,
+[data-theme="light"] #teamDetailsModal .table tbody td.damage-val {
+  color: #b45309 !important; /* Deep Readable Amber */
+  font-weight: 800 !important;
+}
+
+[data-theme="light"] .team-modal-table .team-role-badge {
+  background: #f1f5f9 !important;
+  color: #0369a1 !important;
+  border: 1px solid #cbd5e1 !important;
+  font-weight: 600;
+}
+
+[data-theme="light"] .team-modal-table .match-name,
+[data-theme="light"] #teamDetailsModal .match-name,
+[data-theme="light"] .team-modal-table .match-rank,
+[data-theme="light"] #teamDetailsModal .match-rank {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="light"] .team-modal-table .match-kills,
+[data-theme="light"] #teamDetailsModal .match-kills {
+  color: #0284c7 !important;
+  font-weight: 800 !important;
+}
+
+[data-theme="light"] .team-modal-table .match-pts,
+[data-theme="light"] #teamDetailsModal .match-pts {
+  color: #334155 !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="light"] .team-modal-table .match-total-pts,
+[data-theme="light"] #teamDetailsModal .match-total-pts {
+  color: #15803d !important; /* Forest Green */
+  font-weight: 800 !important;
 }

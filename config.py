@@ -25,7 +25,7 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "arenax_cyber_secret_key_2026_x99")
 
     # MariaDB / MySQL Configuration (XAMPP default: root / no password)
-    MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
+    MYSQL_HOST = os.getenv("MYSQL_HOST", "127.0.0.1")
     MYSQL_PORT = int(os.getenv("MYSQL_PORT", 3306))
     MYSQL_USER = os.getenv("MYSQL_USER", "root")
     MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
@@ -85,6 +85,120 @@ class Config:
     # Application Branding
     APP_NAME = "ArenaX"
     APP_TAGLINE = "Compete. Conquer. Become Legend."
+
+    # Supported Active Games (exactly three for new tournaments / registration)
+    # Valorant remains a valid historical ENUM value in the database.
+    ACTIVE_GAMES = ["Free Fire", "BGMI", "Call of Duty: Mobile"]
+
+    # Game-wise maximum registered squad slots (not in-game lobby size)
+    GAME_SLOT_LIMITS = {
+        "Free Fire": 12,
+        "BGMI": 20,
+        "PUBG Mobile / BGMI": 20,
+        "Call of Duty: Mobile": 20,
+    }
+
+    # Default starting-lineup size per game (overridable per tournament.roster_size)
+    GAME_ROSTER_SIZE = {
+        "Free Fire": 4,
+        "BGMI": 4,
+        "Call of Duty: Mobile": 4,
+        "Valorant": 5,
+    }
+
+    GAME_FORMAT_NOTES = {
+        "Free Fire": "Squad slots: 12 maximum. 4 players per registered squad.",
+        "BGMI": "Squad slots: 20 maximum. 4 players per registered squad. 1 kill = 1 kill point.",
+        "Call of Duty: Mobile": "Squad slots: 20 maximum. Roster size follows the tournament configuration.",
+        "Valorant": "Historical title. New tournaments cannot be created for Valorant.",
+    }
+
+    # Game-specific Player Roles (single source of truth)
+    GAME_PLAYER_ROLES = {
+        "Free Fire": [
+            "Primary Rusher",
+            "Secondary Rusher",
+            "Supporter",
+            "Sniper",
+        ],
+        "BGMI": [
+            "IGL",
+            "Entry Fragger",
+            "Assaulter",
+            "Support",
+            "Scout",
+        ],
+        "PUBG Mobile / BGMI": [
+            "IGL",
+            "Entry Fragger",
+            "Assaulter",
+            "Support",
+            "Scout",
+        ],
+        "Call of Duty: Mobile": [
+            "IGL",
+            "Slaying / Entry",
+            "Support",
+            "Objective / Anchor",
+        ],
+        "Valorant": [
+            "IGL",
+            "Duelist",
+            "Initiator",
+            "Controller",
+            "Sentinel",
+        ],
+    }
+
+    # Game-specific Maps (single source of truth)
+    GAME_MAPS = {
+        "Free Fire": [
+            "Bermuda",
+            "Purgatory",
+            "Kalahari",
+            "Alpine",
+            "NeXTerra",
+            "Solara",
+        ],
+        "BGMI": [
+            "Erangel",
+            "Miramar",
+            "Sanhok",
+            "Vikendi",
+        ],
+        "PUBG Mobile / BGMI": [
+            "Erangel",
+            "Miramar",
+            "Sanhok",
+            "Vikendi",
+        ],
+        "Call of Duty: Mobile": [
+            "Nuketown",
+            "Shipment",
+            "Crash",
+        ],
+        "Valorant": [
+            "Haven",
+            "Bind",
+            "Split",
+            "Ascent",
+        ],
+    }
+
+    DEFAULT_TEAM_LOGO = "default_team.png"
+    TEAM_LOGO_MAX_BYTES = 5 * 1024 * 1024
+    TEAM_LOGO_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+    # Ranking after equal total points: placement points, then kills, then team id.
+    RANKING_TIE_BREAK = ("total_points", "total_rank_points", "total_kills", "team_id")
+    MVP_TIE_BREAK = ("total_kills", "total_damage", "player_name")
+
+    # Email Verification & OTP Security
+    OTP_EXPIRY_MINUTES = 5
+    OTP_MAX_ATTEMPTS = 5
+    OTP_RESEND_COOLDOWN_SECONDS = 60
+
+    CERTIFICATE_DIR = os.path.join(BASE_DIR, "static", "pdf", "certificates")
 
 
 class DevelopmentConfig(Config):

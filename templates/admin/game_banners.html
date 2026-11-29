@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArenaX Super Admin — Game Banners</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+  <div class="cyber-bg"></div>
+
+  <div class="admin-wrapper">
+    {% include 'layout/sidebar.html' %}
+
+    <div class="admin-content">
+      <div class="admin-topbar">
+        <div>
+          <h4 class="brand-font mb-0 text-white"><i class="bi bi-images text-cyan me-2"></i>Featured Titles — Game Banners</h4>
+          <span class="text-secondary small">Super Admin Control: Upload and crop 16:9 cover banners shown on the Home page.</span>
+        </div>
+        <div>
+          <a href="{{ url_for('home') }}" target="_blank" class="btn btn-cyber-outline btn-sm">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Preview Home Page
+          </a>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-panel text-white border-{{ category }} mb-3" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <div class="row g-4">
+        {% for g in game_banners %}
+        <div class="col-12 col-lg-4">
+          <div class="glass-panel p-4 h-100 d-flex flex-column glass-panel-glow-cyan">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <h5 class="brand-font text-white mb-0">{{ g.title }}</h5>
+                <small class="text-secondary">{{ g.subtitle }}</small>
+              </div>
+              <span class="badge {% if g.is_custom %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+                {% if g.is_custom %}Custom{% else %}Default{% endif %}
+              </span>
+            </div>
+
+            <div class="mb-3 mt-2" style="width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 10px; border: 1px solid rgba(0, 240, 255, 0.35); background: #0c0e12;">
+              <img src="{{ url_for('static', filename=g.current_path) }}?v={{ g.updated_at.timestamp()|int if g.updated_at else 1 }}" alt="{{ g.title }}" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+
+            <form method="POST" action="{{ url_for('admin.game_banners') }}" enctype="multipart/form-data" class="mt-auto">
+              <input type="hidden" name="game_key" value="{{ g.key }}">
+              <input type="hidden" name="action" value="update">
+              <input type="hidden" name="cropped_banner_data" id="croppedData_{{ g.slug }}">
+
+              <label class="form-label text-cyan small sub-font">Upload &amp; Crop New Banner (16:9)</label>
+              <input type="file" name="banner" id="fileInput_{{ g.slug }}" class="form-control cyber-input form-control-sm" accept="image/png, image/jpeg, image/webp">
+              <small class="text-muted d-block mt-1">Select an image to crop to 16:9 before saving.</small>
+
+              <div id="previewContainer_{{ g.slug }}" class="mt-3" style="display: none;">
+                <small class="text-success d-block mb-1"><i class="bi bi-check-circle me-1"></i>16:9 Crop Ready</small>
+                <div style="width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 8px; border: 2px solid #00f0ff; background: #0c0e12;">
+                  <img id="previewImg_{{ g.slug }}" src="" alt="Cropped Preview" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger mt-2" onclick="removeBanner('fileInput_{{ g.slug }}', 'croppedData_{{ g.slug }}', 'previewContainer_{{ g.slug }}', 'previewImg_{{ g.slug }}')">
+                  <i class="bi bi-x-circle me-1"></i>Clear Selection
+                </button>
+              </div>
+
+              <div class="d-flex gap-2 mt-3">
+                <button type="submit" class="btn btn-cyber-cyan btn-sm flex-grow-1">
+                  <i class="bi bi-save me-1"></i>Save Banner
+                </button>
+              </div>
+            </form>
+
+            {% if g.is_custom %}
+            <form method="POST" action="{{ url_for('admin.game_banners') }}" class="mt-2" onsubmit="return confirm('Reset {{ g.title }} banner back to default cover art?');">
+              <input type="hidden" name="game_key" value="{{ g.key }}">
+              <input type="hidden" name="action" value="reset">
+              <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset to Default
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- 16:9 Banner Cropping Modals (outside .admin-wrapper / .glass-panel) -->
+  {% for g in game_banners %}
+  <div class="modal fade" id="cropModal_{{ g.slug }}" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content glass-panel">
+        <div class="modal-header">
+          <h5 class="modal-title brand-font text-white"><i class="bi bi-crop text-cyan me-2"></i>Crop {{ g.title }} Banner (16:9)</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <p class="small text-muted mb-2">Drag image to reposition &bull; Use slider or mouse wheel to zoom. Area inside the cyan frame will be saved.</p>
+          <div class="d-flex justify-content-center mb-3">
+            <canvas id="cropCanvas_{{ g.slug }}" style="max-width: 100%; border: 1px solid rgba(0, 240, 255, 0.4); background: #0c0e12; cursor: grab; border-radius: 8px;"></canvas>
+          </div>
+          <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+            <i class="bi bi-zoom-out text-muted"></i>
+            <input type="range" id="zoomSlider_{{ g.slug }}" class="form-range" style="max-width: 300px;">
+            <i class="bi bi-zoom-in text-cyan"></i>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-cyber-cyan btn-sm" id="applyCropBtn_{{ g.slug }}">
+            <i class="bi bi-check2-circle me-1"></i>Apply 16:9 Crop
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/banner_crop.js') }}"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      {% for g in game_banners %}
+      initBannerCropper(
+        'fileInput_{{ g.slug }}',
+        'cropModal_{{ g.slug }}',
+        'cropCanvas_{{ g.slug }}',
+        'zoomSlider_{{ g.slug }}',
+        'applyCropBtn_{{ g.slug }}',
+        'previewImg_{{ g.slug }}',
+        'previewContainer_{{ g.slug }}',
+        'croppedData_{{ g.slug }}'
+      );
+      {% endfor %}
+    });
+  </script>
+</body>
+</html>

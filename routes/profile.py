@@ -26,14 +26,39 @@ def view_profile():
 @profile_bp.route("/profile/settings", methods=["GET", "POST"])
 @login_required
 def profile_settings():
+    from models import UserGameUID
     user_id = session.get("user_id")
     user = User.get_by_id(user_id)
+    game_uids = UserGameUID.get_by_user(user_id)
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         contact = request.form.get("contact", "").strip()
         bio = request.form.get("bio", "").strip()
-        in_game_uid = request.form.get("in_game_uid", "").strip()
+
+        # Handle up to 3 Game UIDs
+        games = request.form.getlist("game[]")
+        uids = request.form.getlist("in_game_uid[]")
+        igns = request.form.getlist("in_game_name[]")
+
+        uid_entries = []
+        for g, u, ign in zip(games, uids, igns):
+            if g.strip() or u.strip():
+                uid_entries.append({
+                    "game": g.strip(),
+                    "in_game_uid": u.strip(),
+                    "in_game_name": ign.strip()
+                })
+
+        # Validate & Save Game UIDs
+        if uid_entries:
+            success, msg = UserGameUID.save_user_uids(user_id, uid_entries)
+            if not success:
+                flash(msg, "danger")
+                return redirect(url_for("profile.profile_settings"))
+        else:
+            # User cleared all UIDs
+            UserGameUID.save_user_uids(user_id, [])
 
         profile_pic_filename = None
         if "profile_pic" in request.files:
@@ -43,20 +68,34 @@ def profile_settings():
                 profile_pic_filename = sanitize_filename_secure(file.filename, prefix="avatar")
                 file.save(os.path.join(Config.PROFILE_UPLOAD_DIR, profile_pic_filename))
 
+        # Retrieve updated primary UID for legacy compatibility
+        refreshed_uids = UserGameUID.get_by_user(user_id)
+        primary_uid = refreshed_uids[0]["in_game_uid"] if refreshed_uids else None
+
         User.update_profile(
             user_id=user_id,
             name=name or user["name"],
             contact=contact or user["contact"],
             bio=bio,
             profile_pic=profile_pic_filename,
-            in_game_uid=in_game_uid or user.get("in_game_uid")
+            in_game_uid=primary_uid
         )
 
         session["user_name"] = name or user["name"]
-        flash("Profile settings updated successfully.", "success")
+        flash("Profile settings and Game UIDs updated successfully.", "success")
         return redirect(url_for("profile.view_profile"))
 
-    return render_template("profile_settings.html", user=user)
+    return render_template("profile_settings.html", user=user, game_uids=game_uids, supported_games=UserGameUID.GAMES)
+
+
+@profile_bp.route("/profile/uid/delete/<int:uid_id>", methods=["POST"])
+@login_required
+def delete_game_uid(uid_id: int):
+    from models import UserGameUID
+    user_id = session.get("user_id")
+    UserGameUID.delete_entry(user_id, uid_id)
+    flash("Game UID removed from profile.", "info")
+    return redirect(url_for("profile.profile_settings"))
 
 
 @profile_bp.route("/profile/change-password", methods=["POST"])

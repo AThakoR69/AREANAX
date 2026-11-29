@@ -86,10 +86,217 @@
   text-transform: uppercase;
   font-weight: 600;
 }
+[data-theme="light"] .admin-table thead th {
+  background: #F3F4F6;
+  border-color: #E5E7EB;
+  color: #111827;
+}
 
 .admin-table tbody td {
   border-color: var(--border-subtle);
   padding: 0.75rem 1rem;
   vertical-align: middle;
   background: var(--bg-card);
+}
+[data-theme="light"] .admin-table tbody td {
+  border-color: #E5E7EB;
+  background: #FFFFFF;
+  color: #374151;
+}
+
+/* ==========================================================================
+   Admin Modal & Popup Stacking System (Fixes clipping, z-index & clicks)
+   ========================================================================== */
+
+.modal-backdrop {
+  z-index: 1050 !important;
+  background-color: rgba(0, 0, 0, 0.8) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+.modal-backdrop.show {
+  opacity: 0.8 !important;
+}
+
+.modal {
+  z-index: 1060 !important;
+  pointer-events: auto !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.modal-dialog {
+  z-index: 1065 !important;
+  pointer-events: auto !important;
+  margin: 2rem auto;
+  max-width: 580px;
+}
+
+.modal-dialog.modal-sm {
+  max-width: 420px;
+}
+
+.modal-dialog.modal-lg {
+  max-width: 800px;
+}
+
+@media (max-width: 576px) {
+  .modal-dialog {
+    margin: 0.75rem;
+    max-width: calc(100% - 1.5rem);
+  }
+}
+
+.modal-content {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(59, 130, 246, 0.15) !important;
+  color: var(--text-primary) !important;
+  position: relative !important;
+  pointer-events: auto !important;
+  overflow: hidden;
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--border-subtle) !important;
+  background: var(--bg-elevated) !important;
+  padding: 1.1rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-header .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+  opacity: 0.75;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  cursor: pointer;
+  pointer-events: auto !important;
+}
+[data-theme="light"] .modal-header .btn-close {
+  filter: invert(0) grayscale(0%) brightness(100%);
+}
+
+.modal-header .btn-close:hover {
+  opacity: 1;
+  transform: rotate(90deg);
+}
+
+.modal-body {
+  padding: 1.5rem;
+  max-height: calc(85vh - 140px);
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-footer {
+  border-top: 1px solid var(--border-subtle) !important;
+  background: var(--bg-elevated) !important;
+  padding: 1rem 1.5rem;
+  display: flex;
+  align-items: center;
+}
+
+/* Form element interactive guarantees inside modal */
+.modal input,
+.modal select,
+.modal textarea,
+.modal button,
+.modal a,
+.modal .input-group,
+.modal .btn {
+  pointer-events: auto !important;
+}
+
+.modal .cyber-input,
+.modal .cyber-select {
+  background: var(--bg-secondary) !important;
+  border: 1px solid var(--border-medium) !important;
+  color: var(--text-primary) !important;
+}
+
+.modal .cyber-input:focus,
+.modal .cyber-select:focus {
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
+  background: var(--bg-elevated) !important;
+}
+
+/* Light Theme Modal Overrides */
+[data-theme="light"] .modal-content {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15) !important;
+  color: #111827 !important;
+}
+
+[data-theme="light"] .modal-header,
+[data-theme="light"] .modal-footer {
+  background: #F9FAFB !important;
+  border-color: #E5E7EB !important;
+}
+
+[data-theme="light"] .modal .cyber-input,
+[data-theme="light"] .modal .cyber-select {
+  background: #FFFFFF !important;
+  border: 1px solid #D1D5DB !important;
+  color: #111827 !important;
+}
+
+[data-theme="light"] .modal .cyber-input:focus,
+[data-theme="light"] .modal .cyber-select:focus {
+  background: #FFFFFF !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
+}
+
+/* Spinner & Button Loading Helpers */
+.btn-loading {
+  position: relative;
+  pointer-events: none !important;
+  opacity: 0.75;
+}
+
+/* Map Badge: High-contrast in both Dark and Light modes */
+.map-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-sm, 6px);
+  background: rgba(34, 211, 238, 0.12) !important;
+  color: #22D3EE !important;
+  border: 1px solid rgba(34, 211, 238, 0.3) !important;
+  letter-spacing: 0.3px;
+}
+
+[data-theme="light"] .map-badge {
+  background: rgba(8, 145, 178, 0.1) !important;
+  color: #0E7490 !important;
+  border: 1px solid rgba(8, 145, 178, 0.35) !important;
+}
+
+/* Status Badge: Scheduled */
+.status-badge-scheduled {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.3rem 0.65rem;
+  border-radius: 4px;
+  background: rgba(139, 92, 246, 0.15) !important;
+  color: #C084FC !important;
+  border: 1px solid rgba(139, 92, 246, 0.35) !important;
+}
+
+[data-theme="light"] .status-badge-scheduled {
+  background: rgba(124, 58, 237, 0.1) !important;
+  color: #6D28D9 !important;
+  border: 1px solid rgba(124, 58, 237, 0.3) !important;
 }

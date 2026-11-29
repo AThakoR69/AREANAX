@@ -4,6 +4,15 @@
 
 {% block content %}
 <div class="container py-5">
+  <!-- 16:9 Fixed Ratio Tournament Hero Banner (Update 7.0) -->
+  <div class="mb-4 overflow-hidden rounded-4 border border-secondary border-opacity-25 shadow-lg" style="aspect-ratio: 16/9; max-height: 380px; width: 100%;">
+    <img src="{{ url_for('static', filename='uploads/tournaments/' ~ tournament.banner_image) if tournament.banner_image and tournament.banner_image != 'default_banner.jpg' else url_for('static', filename='images/default_banner.jpg') }}"
+         alt="{{ tournament.title }}"
+         class="w-100 h-100"
+         style="object-fit: cover; aspect-ratio: 16/9;"
+         onerror="this.src='{{ url_for('static', filename='images/default_banner.jpg') }}';">
+  </div>
+
   <!-- Professional Tournament Lobby Header -->
   <div class="glass-panel p-4 p-md-5 mb-4">
     <div class="row align-items-center">
@@ -66,13 +75,13 @@
           <div class="mt-2 text-secondary small">
             <i class="bi bi-info-circle me-1"></i>
             {% if tournament.game == 'BGMI' %}
-              BGMI Format: 100 players, 25 squads, 4 players per squad
+              BGMI Format: Max 20 squads (80 players), 4 players per squad &bull; 1 Kill = 1 Point
             {% elif tournament.game == 'Free Fire' %}
-              Free Fire Format: 48 players, 12 squads, 4 players per squad
-            {% elif tournament.game == 'Valorant' %}
-              Valorant Format: 5v5 tactical matches
+              Free Fire Format: Max 12 squads (48 players), 4 players per squad &bull; Fast-Paced Clash
+            {% elif tournament.game == 'Call of Duty: Mobile' %}
+              Call of Duty: Mobile Format: Max 20 squads, 4 players per squad &bull; Tactical MP
             {% else %}
-              Call of Duty Format: Configurable team match
+              Format: {{ format_note }}
             {% endif %}
           </div>
         </div>
@@ -91,11 +100,20 @@
         </div>
 
         {% if user_team %}
-          <div class="alert alert-success bg-opacity-20 border-success text-primary small mb-3 text-center" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3);">
+          <div class="alert alert-success bg-opacity-20 border-success text-primary small mb-2 text-center" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3);">
             <i class="bi bi-check-circle-fill me-1"></i> Registered as <strong>{{ user_team.team_name }}</strong>
           </div>
+          {% if not is_editing_locked %}
+            <a href="{{ url_for('tournament.edit_registration', team_id=user_team.id) }}" class="btn btn-warning w-100 py-2 mb-2">
+              <i class="bi bi-pencil-square me-1"></i>Edit Squad Registration
+            </a>
+          {% else %}
+            <div class="badge bg-secondary w-100 py-2 mb-2 text-wrap">
+              <i class="bi bi-lock-fill me-1"></i>Registration Locked (Credentials Dispatched)
+            </div>
+          {% endif %}
           <a href="{{ url_for('user.dashboard') }}" class="btn btn-primary w-100 py-2">
-            <i class="bi bi-speedometer2 me-1"></i>View Room ID on Dashboard
+            <i class="bi bi-speedometer2 me-1"></i>View Registration on Dashboard
           </a>
         {% elif tournament.status == 'Completed' %}
           <button class="btn btn-secondary w-100 py-2" disabled>Tournament Concluded</button>
@@ -120,26 +138,36 @@
     <!-- Tournament Info & Rules -->
     <div class="col-lg-7">
       <div class="glass-panel p-4 mb-4">
-        <h4 class="brand-font text-primary mb-3"><i class="bi bi-map text-accent me-2"></i>Match Schedule & Maps</h4>
+        <h4 class="brand-font text-white mb-3"><i class="bi bi-map text-cyan me-2"></i>Match Schedule & Maps</h4>
         {% if matches %}
           <div class="table-responsive">
-            <table class="table align-middle mb-0" style="background: var(--bg-card); color: var(--text-primary);">
+            <table class="match-schedule-table table align-middle mb-0">
               <thead>
-                <tr class="text-accent sub-font" style="border-color: var(--border-subtle);">
-                  <th>Match #</th>
-                  <th>Map</th>
-                  <th>Status</th>
+                <tr>
+                  <th style="width: 130px;"><i class="bi bi-hash me-1"></i>Match #</th>
+                  <th><i class="bi bi-geo-alt me-1"></i>Map</th>
+                  <th style="width: 140px;"><i class="bi bi-flag me-1"></i>Status</th>
                 </tr>
               </thead>
-              <tbody style="border-color: var(--border-subtle);">
+              <tbody>
                 {% for m in matches %}
                   <tr>
-                    <td><strong>Match {{ m.match_number }}</strong></td>
-                    <td class="text-primary">{{ m.map_name }}</td>
+                    <td><strong class="text-white">Match {{ m.match_number }}</strong></td>
                     <td>
-                      <span class="badge {% if m.status == 'Live' %}bg-danger{% elif m.status == 'Completed' %}bg-secondary{% else %}bg-info{% endif %}">
-                        {{ m.status }}
+                      <span class="map-badge">
+                        <i class="bi bi-map-fill"></i>{{ m.map_name }}
                       </span>
+                    </td>
+                    <td>
+                      {% if m.status == 'Live' %}
+                        <span class="badge bg-danger"><i class="bi bi-record-fill me-1 animate-pulse"></i>Live</span>
+                      {% elif m.status == 'Completed' %}
+                        <span class="badge bg-secondary"><i class="bi bi-check-circle me-1"></i>Completed</span>
+                      {% elif m.status == 'Cancelled' %}
+                        <span class="badge bg-dark text-muted">Cancelled</span>
+                      {% else %}
+                        <span class="status-badge-scheduled"><i class="bi bi-clock me-1"></i>{{ m.status or 'Scheduled' }}</span>
+                      {% endif %}
                     </td>
                   </tr>
                 {% endfor %}
@@ -171,9 +199,12 @@
           <div class="list-group list-group-flush bg-transparent">
             {% for team in teams %}
               <div class="list-group-item bg-elevated border-subtle text-primary d-flex justify-content-between align-items-center py-2 px-3 mb-2 rounded">
-                <div>
-                  <strong>{{ team.team_name }}</strong>
-                  <small class="d-block text-secondary">Captain: {{ team.leader_name }}</small>
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{{ team.logo_url }}" alt="{{ team.team_name }}" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover; border: 1px solid #00f0ff;">
+                  <div>
+                    <strong>{{ team.team_name }}</strong>
+                    <small class="d-block text-secondary">Captain: {{ team.leader_name }}</small>
+                  </div>
                 </div>
                 <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-50">Confirmed</span>
               </div>

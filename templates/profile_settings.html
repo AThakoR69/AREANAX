@@ -18,13 +18,71 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label text-accent sub-font">In-Game Primary UID</label>
-              <input type="text" name="in_game_uid" class="form-control cyber-input" value="{{ user.in_game_uid or '' }}">
+              <label class="form-label text-accent sub-font">Contact / WhatsApp Number</label>
+              <input type="text" name="contact" class="form-control cyber-input" value="{{ user.contact or '' }}" placeholder="+91 9876543210">
             </div>
 
-            <div class="col-md-6">
-              <label class="form-label text-accent sub-font">Contact / WhatsApp Number</label>
-              <input type="text" name="contact" class="form-control cyber-input" value="{{ user.contact or '' }}">
+            <!-- Up to 3 Game UIDs Section -->
+            <div class="col-12 mt-4">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label text-cyan sub-font mb-0">
+                  <i class="bi bi-controller me-1"></i>Game In-Game UIDs (Up to 3 Games)
+                </label>
+                <button type="button" class="btn btn-cyber-outline btn-sm py-1 px-2" id="addUidBtn" onclick="addUidRow()">
+                  <i class="bi bi-plus-circle me-1"></i>Add Game UID
+                </button>
+              </div>
+              <p class="text-secondary small mb-3">Save your official player UIDs for Free Fire, BGMI, and Call of Duty: Mobile. Each game can only be linked once.</p>
+
+              <div id="uid-rows-container">
+                {% if game_uids %}
+                  {% for g_uid in game_uids %}
+                    <div class="row g-2 mb-2 align-items-center uid-row" data-index="{{ loop.index0 }}">
+                      <div class="col-md-4">
+                        <select name="game[]" class="form-select cyber-select form-select-sm" required>
+                          <option value="">-- Select Game --</option>
+                          {% for g in supported_games %}
+                            <option value="{{ g }}" {% if g == g_uid.game %}selected{% endif %}>{{ g }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="col-md-4">
+                        <input type="text" name="in_game_uid[]" class="form-control cyber-input form-control-sm" placeholder="In-Game UID (e.g. 5129384721)" value="{{ g_uid.in_game_uid }}" required>
+                      </div>
+                      <div class="col-md-3">
+                        <input type="text" name="in_game_name[]" class="form-control cyber-input form-control-sm" placeholder="In-Game Name (IGN)" value="{{ g_uid.in_game_name or '' }}">
+                      </div>
+                      <div class="col-md-1 text-end">
+                        <button type="button" class="btn btn-outline-danger btn-sm px-2 py-1" onclick="removeUidRow(this)" title="Remove Entry">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="row g-2 mb-2 align-items-center uid-row" data-index="0">
+                    <div class="col-md-4">
+                      <select name="game[]" class="form-select cyber-select form-select-sm">
+                        <option value="">-- Select Game --</option>
+                        {% for g in supported_games %}
+                          <option value="{{ g }}">{{ g }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <input type="text" name="in_game_uid[]" class="form-control cyber-input form-control-sm" placeholder="In-Game UID (e.g. 5129384721)">
+                    </div>
+                    <div class="col-md-3">
+                      <input type="text" name="in_game_name[]" class="form-control cyber-input form-control-sm" placeholder="In-Game Name (IGN)">
+                    </div>
+                    <div class="col-md-1 text-end">
+                      <button type="button" class="btn btn-outline-danger btn-sm px-2 py-1" onclick="removeUidRow(this)" title="Remove Entry">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                {% endif %}
+              </div>
             </div>
 
             <div class="col-12">
@@ -82,4 +140,68 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const MAX_UID_ENTRIES = 3;
+  const SUPPORTED_GAMES = {{ supported_games | tojson }};
+
+  function addUidRow() {
+    const container = document.getElementById("uid-rows-container");
+    const currentRows = container.querySelectorAll(".uid-row");
+    if (currentRows.length >= MAX_UID_ENTRIES) {
+      alert("You can only add up to 3 game UIDs.");
+      return;
+    }
+
+    let gameOptions = '<option value="">-- Select Game --</option>';
+    SUPPORTED_GAMES.forEach(g => {
+      gameOptions += `<option value="${g}">${g}</option>`;
+    });
+
+    const div = document.createElement("div");
+    div.className = "row g-2 mb-2 align-items-center uid-row";
+    div.innerHTML = `
+      <div class="col-md-4">
+        <select name="game[]" class="form-select cyber-select form-select-sm" required>
+          ${gameOptions}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <input type="text" name="in_game_uid[]" class="form-control cyber-input form-control-sm" placeholder="In-Game UID (e.g. 5129384721)" required>
+      </div>
+      <div class="col-md-3">
+        <input type="text" name="in_game_name[]" class="form-control cyber-input form-control-sm" placeholder="In-Game Name (IGN)">
+      </div>
+      <div class="col-md-1 text-end">
+        <button type="button" class="btn btn-outline-danger btn-sm px-2 py-1" onclick="removeUidRow(this)" title="Remove Entry">
+          <i class="bi bi-trash"></i>
+        </button>
+      </div>
+    `;
+    container.appendChild(div);
+    updateAddButtonState();
+  }
+
+  function removeUidRow(btn) {
+    const container = document.getElementById("uid-rows-container");
+    const row = btn.closest(".uid-row");
+    if (row) {
+      row.remove();
+      updateAddButtonState();
+    }
+  }
+
+  function updateAddButtonState() {
+    const container = document.getElementById("uid-rows-container");
+    const currentRows = container ? container.querySelectorAll(".uid-row") : [];
+    const addBtn = document.getElementById("addUidBtn");
+    if (addBtn) {
+      addBtn.disabled = currentRows.length >= MAX_UID_ENTRIES;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", updateAddButtonState);
+</script>
 {% endblock %}

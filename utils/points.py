@@ -63,6 +63,7 @@ def recalculate_tournament_leaderboard(tournament_id: int):
                 SELECT 
                     ms.team_id,
                     COUNT(ms.id) AS matches_played,
+                    COALESCE(SUM(CASE WHEN ms.rank = 1 THEN 1 ELSE 0 END), 0) AS wins,
                     COALESCE(SUM(ms.kills), 0) AS total_kills,
                     COALESCE(SUM(ms.kill_points), 0) AS total_kill_points,
                     COALESCE(SUM(ms.rank_points), 0) AS total_rank_points,
@@ -70,31 +71,56 @@ def recalculate_tournament_leaderboard(tournament_id: int):
                 FROM match_scores ms
                 WHERE ms.tournament_id = %s
                 GROUP BY ms.team_id
-                ORDER BY total_points DESC, total_rank_points DESC, total_kills DESC
+                ORDER BY total_points DESC, total_rank_points DESC, total_kills DESC, team_id ASC
             """
             cursor.execute(agg_query, (tournament_id,))
             standings = cursor.fetchall()
 
-            # 3. Insert fresh rankings
-            insert_query = """
-                INSERT INTO `leaderboard` 
-                (`tournament_id`, `team_id`, `matches_played`, `total_kills`, `total_kill_points`, `total_rank_points`, `total_points`, `final_rank`)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-            """
-            for rank_num, row in enumerate(standings, start=1):
-                cursor.execute(
-                    insert_query,
-                    (
-                        tournament_id,
-                        row["team_id"],
-                        row["matches_played"],
-                        row["total_kills"],
-                        row["total_kill_points"],
-                        row["total_rank_points"],
-                        row["total_points"],
-                        rank_num
+            # Check if wins column exists in leaderboard
+            cursor.execute("SHOW COLUMNS FROM `leaderboard` LIKE 'wins'")
+            has_wins = cursor.fetchone() is not None
+
+            if has_wins:
+                insert_query = """
+                    INSERT INTO `leaderboard` 
+                    (`tournament_id`, `team_id`, `matches_played`, `wins`, `total_kills`, `total_kill_points`, `total_rank_points`, `total_points`, `final_rank`)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """
+                for rank_num, row in enumerate(standings, start=1):
+                    cursor.execute(
+                        insert_query,
+                        (
+                            tournament_id,
+                            row["team_id"],
+                            row["matches_played"],
+                            row["wins"],
+                            row["total_kills"],
+                            row["total_kill_points"],
+                            row["total_rank_points"],
+                            row["total_points"],
+                            rank_num
+                        )
                     )
-                )
+            else:
+                insert_query = """
+                    INSERT INTO `leaderboard` 
+                    (`tournament_id`, `team_id`, `matches_played`, `total_kills`, `total_kill_points`, `total_rank_points`, `total_points`, `final_rank`)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """
+                for rank_num, row in enumerate(standings, start=1):
+                    cursor.execute(
+                        insert_query,
+                        (
+                            tournament_id,
+                            row["team_id"],
+                            row["matches_played"],
+                            row["total_kills"],
+                            row["total_kill_points"],
+                            row["total_rank_points"],
+                            row["total_points"],
+                            rank_num
+                        )
+                    )
 
         app_logger.info(f"Leaderboard recalculated successfully for Tournament ID: {tournament_id}")
         return True

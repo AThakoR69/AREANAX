@@ -1,48 +1,46 @@
 // ==========================================================================
-// ArenaX — Main Core JS (Preloader, Live Clock, Theme Switcher)
+// ArenaX — Main Core JS v2.0
+// Preloader · Live Clock · Theme Switcher · Navbar Scroll · Section Animations
 // ==========================================================================
 
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Hide Preloader
+
+  // ── 1. Hide Preloader ──────────────────────────────────────────────────
   const preloader = document.getElementById("page-preloader");
   if (preloader) {
     setTimeout(() => {
       preloader.classList.add("fade-out");
-      setTimeout(() => preloader.remove(), 300);
+      setTimeout(() => preloader.remove(), 400);
     }, 300);
   }
 
-  // 2. Live Server Clock
+  // ── 2. Live Server Clock ───────────────────────────────────────────────
   function updateClock() {
     const clockElem = document.getElementById("live-server-clock");
-    if (clockElem) {
-      const now = new Date();
-      let hours = now.getHours();
-      let minutes = now.getMinutes();
-      let seconds = now.getSeconds();
-      const ampm = hours >= 12 ? "PM" : "AM";
-      hours = hours % 12 || 12;
-      minutes = minutes < 10 ? "0" + minutes : minutes;
-      seconds = seconds < 10 ? "0" + seconds : seconds;
-      clockElem.innerText = `${hours}:${minutes}:${seconds} ${ampm} IST`;
-    }
+    if (!clockElem) return;
+    const now = new Date();
+    let h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    clockElem.textContent = `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} ${ampm} IST`;
   }
   updateClock();
   setInterval(updateClock, 1000);
 
-  // 3. Dark/Light Theme Toggle
+  // ── 3. Dark/Light Theme Toggle ─────────────────────────────────────────
   const themeToggleBtn = document.getElementById("theme-toggle");
   if (themeToggleBtn) {
-    const currentTheme = localStorage.getItem("arenax-theme") || "dark";
-    document.documentElement.setAttribute("data-theme", currentTheme);
-    updateThemeIcon(currentTheme);
+    // Read stored theme (html attr already set via inline script in <head>)
+    const stored = localStorage.getItem("arenax-theme") || "dark";
+    updateThemeIcon(stored);
 
     themeToggleBtn.addEventListener("click", () => {
-      const activeTheme = document.documentElement.getAttribute("data-theme");
-      const newTheme = activeTheme === "light" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", newTheme);
-      localStorage.setItem("arenax-theme", newTheme);
-      updateThemeIcon(newTheme);
+      const current = document.documentElement.getAttribute("data-theme");
+      const next = current === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      document.documentElement.setAttribute("data-bs-theme", next);
+      localStorage.setItem("arenax-theme", next);
+      updateThemeIcon(next);
     });
   }
 
@@ -52,4 +50,48 @@ document.addEventListener("DOMContentLoaded", () => {
       icon.className = theme === "light" ? "bi bi-moon-fill" : "bi bi-sun-fill";
     }
   }
+
+  // ── 4. Navbar Scroll Effect ────────────────────────────────────────────
+  const navbar = document.getElementById("main-navbar");
+  if (navbar) {
+    const onScroll = () => {
+      navbar.classList.toggle("scrolled", window.scrollY > 40);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll(); // run once on load
+  }
+
+  // ── 5. Section Reveal Animations (IntersectionObserver) ───────────────
+  const animObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          animObserver.unobserve(entry.target); // fire once only
+        }
+      });
+    },
+    { threshold: 0.12 }
+  );
+  document.querySelectorAll(".section-animate").forEach(el => animObserver.observe(el));
+
+  // ── 6. Dismiss flash alerts automatically after 6s ────────────────────
+  document.querySelectorAll(".alert.fade.show").forEach(alert => {
+    setTimeout(() => {
+      const bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
+      if (bsAlert) bsAlert.close();
+    }, 6000);
+  });
+
+  // ── 7. Active nav link highlight ──────────────────────────────────────
+  const currentPath = window.location.pathname;
+  document.querySelectorAll(".nav-link").forEach(link => {
+    const href = link.getAttribute("href");
+    if (href && href !== "/" && currentPath.startsWith(href)) {
+      link.classList.add("active");
+    } else if (href === "/" && currentPath === "/") {
+      link.classList.add("active");
+    }
+  });
+
 });

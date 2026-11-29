@@ -1,0 +1,292 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}ArenaX — Administrator Management (Super Admin){% endblock %}
+
+{% block content %}
+<div class="admin-wrapper">
+  {% include 'layout/sidebar.html' %}
+
+  <div class="admin-content">
+    <div class="admin-topbar">
+      <div>
+        <h4 class="brand-font mb-0 text-white"><i class="bi bi-shield-lock-fill text-warning me-2"></i>Administrator Management</h4>
+        <span class="text-secondary small">Super Admin Control: Create administrators and delegate tournament assignments.</span>
+      </div>
+      <div>
+        <button class="btn btn-cyber-cyan" data-bs-toggle="modal" data-bs-target="#createAdminModal">
+          <i class="bi bi-person-plus-fill me-1"></i>Create New Admin
+        </button>
+      </div>
+    </div>
+
+    <!-- Admins Table Card -->
+    <div class="glass-panel p-4 glass-panel-glow-purple">
+      <div class="table-responsive">
+        <table class="table admin-table align-middle">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Assigned Tournaments</th>
+              <th>Account Status</th>
+              <th>Last Active</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in admins %}
+              <tr>
+                <td>#{{ a.id }}</td>
+                <td>
+                  <strong class="text-white">{{ a.username }}</strong>
+                  {% if a.role == 'superadmin' %}
+                    <span class="badge bg-warning text-dark ms-1" style="font-size: 0.65rem;">SUPER</span>
+                  {% endif %}
+                  {% if a.can_create_tournaments %}
+                    <span class="badge bg-info text-dark ms-1" style="font-size: 0.65rem;"><i class="bi bi-plus-circle me-1"></i>Create Permitted</span>
+                  {% endif %}
+                  <div class="mt-1">
+                    {% if a.role == 'superadmin' %}
+                      <span class="badge bg-secondary bg-opacity-25 text-white" style="font-size: 0.65rem;">All Games Authorized</span>
+                    {% elif a.allowed_game_list %}
+                      {% for g in a.allowed_game_list %}
+                        <span class="badge bg-secondary bg-opacity-25 text-white border border-subtle me-1" style="font-size: 0.65rem;">{{ g }}</span>
+                      {% endfor %}
+                    {% else %}
+                      <span class="badge bg-danger bg-opacity-25 text-danger" style="font-size: 0.65rem;">No Games Authorized</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td class="text-secondary">{{ a.email }}</td>
+                <td>
+                  <span class="badge {% if a.role == 'superadmin' %}bg-warning text-dark{% else %}bg-primary{% endif %}">
+                    {{ a.role|upper }}
+                  </span>
+                </td>
+                <td>
+                  {% if a.role == 'superadmin' %}
+                    <span class="badge bg-success bg-opacity-25 text-success border border-success">All Platform Tournaments (Full Access)</span>
+                  {% elif a.assigned_tournaments %}
+                    <div class="d-flex flex-wrap gap-1">
+                      {% for at in a.assigned_tournaments %}
+                        <span class="badge bg-elevated border border-subtle text-cyan" style="font-size: 0.75rem;">
+                          {{ at.title }} ({{ at.game }})
+                        </span>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    <span class="text-secondary small">No tournaments assigned yet</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge {% if a.status == 'active' %}bg-success{% else %}bg-danger{% endif %}">
+                    {{ (a.status or 'active')|upper }}
+                  </span>
+                </td>
+                <td class="text-secondary small">
+                  {{ a.last_login.strftime('%d %b %H:%M') if a.last_login else 'Never' }}
+                </td>
+                <td class="text-end">
+                  {% if a.role != 'superadmin' %}
+                    {% if a.status == 'active' %}
+                    <button type="button" class="btn btn-cyber-outline btn-sm py-1 px-2" data-bs-toggle="modal" data-bs-target="#assignModal{{ a.id }}" title="Assign Tournaments">
+                      <i class="bi bi-trophy me-1"></i>Assign
+                    </button>
+                    {% endif %}
+                    <form method="POST" action="{{ url_for('admin.toggle_admin_status', admin_id=a.id) }}" class="d-inline" onsubmit="return confirm('Change status for administrator {{ a.username }}?');">
+                      <button type="submit" class="btn btn-sm {% if a.status == 'active' %}btn-outline-danger{% else %}btn-outline-success{% endif %} py-1 px-2 ms-1">
+                        {% if a.status == 'active' %}Deactivate{% else %}Activate{% endif %}
+                      </button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted small">Primary Super Admin</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tournament Assignment Modals (placed outside .admin-wrapper / .glass-panel so backdrop-filter doesn't blur/trap modals) -->
+{% for a in admins %}
+  {% if a.role != 'superadmin' and a.status == 'active' %}
+  <div class="modal fade" id="assignModal{{ a.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form method="POST" action="{{ url_for('admin.edit_administrator_assignments', admin_id=a.id) }}">
+          <div class="modal-header">
+            <h5 class="modal-title brand-font text-white"><i class="bi bi-shield-check text-cyan me-2"></i>Assign Tournaments: {{ a.username }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" name="can_create_tournaments" value="1" id="canCreateTournaments{{ a.id }}" {% if a.can_create_tournaments %}checked{% endif %}>
+              <label class="form-check-label text-white small" for="canCreateTournaments{{ a.id }}">
+                <strong class="text-info"><i class="bi bi-plus-circle me-1"></i>Permit Tournament Creation</strong> (Admin can create tournaments)
+              </label>
+            </div>
+
+            <!-- Allowed Games Section -->
+            <div class="mb-3">
+              <label class="form-label text-cyan small sub-font">Allowed Games</label>
+              <p class="text-secondary small mb-2" style="font-size: 0.78rem;">
+                Select which games this administrator is authorized to create and manage:
+              </p>
+              <div class="p-3 bg-elevated rounded border border-subtle">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" name="allowed_games" value="Free Fire" id="editGameFF{{ a.id }}" {% if 'Free Fire' in a.allowed_game_list %}checked{% endif %}>
+                  <label class="form-check-label text-white small" for="editGameFF{{ a.id }}">
+                    <i class="bi bi-controller text-warning me-1"></i>Free Fire / Free Fire MAX
+                  </label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" name="allowed_games" value="BGMI" id="editGameBGMI{{ a.id }}" {% if 'BGMI' in a.allowed_game_list %}checked{% endif %}>
+                  <label class="form-check-label text-white small" for="editGameBGMI{{ a.id }}">
+                    <i class="bi bi-controller text-info me-1"></i>PUBG Mobile / BGMI
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="allowed_games" value="Call of Duty: Mobile" id="editGameCODM{{ a.id }}" {% if 'Call of Duty: Mobile' in a.allowed_game_list %}checked{% endif %}>
+                  <label class="form-check-label text-white small" for="editGameCODM{{ a.id }}">
+                    <i class="bi bi-controller text-danger me-1"></i>Call of Duty Mobile (CODM)
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <p class="text-secondary small mb-3">Select the specific tournaments this administrator is permitted to manage.</p>
+            <div class="p-3 bg-elevated rounded border border-subtle" style="max-height: 250px; overflow-y: auto;">
+              {% for t in tournaments %}
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" name="tournaments[]" value="{{ t.id }}" id="t_check_{{ a.id }}_{{ t.id }}" {% if t.id in a.assigned_tournament_ids %}checked{% endif %}>
+                  <label class="form-check-label text-white small" for="t_check_{{ a.id }}_{{ t.id }}">
+                    <strong>{{ t.title }}</strong> <span class="text-cyan">({{ t.game }})</span> &bull; <small class="text-secondary">{{ t.status }}</small>
+                  </label>
+                </div>
+              {% else %}
+                <p class="text-muted small mb-0">No tournaments available.</p>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-cyber-cyan btn-sm">Save Tournament Assignments</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+{% endfor %}
+
+<!-- Create New Admin Modal -->
+<div class="modal fade" id="createAdminModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('admin.create_administrator') }}">
+        <div class="modal-header">
+          <h5 class="modal-title brand-font text-white"><i class="bi bi-person-plus-fill text-warning me-2"></i>Create Administrator Account</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label text-cyan small sub-font">Administrator Username *</label>
+            <input type="text" name="username" class="form-control cyber-input" placeholder="e.g. admin_bgmi" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-cyan small sub-font">Official Email Address *</label>
+            <input type="email" name="email" class="form-control cyber-input" placeholder="e.g. admin_bgmi@arenax.com" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-cyan small sub-font">Initial Secure Password (min 8 chars) *</label>
+            <input type="password" name="password" class="form-control cyber-input" placeholder="••••••••" required minlength="8">
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-cyan small sub-font">Administrative Role *</label>
+            <select name="role" class="form-select cyber-select" id="newAdminRoleSelect" onchange="toggleTourneySelector(this.value)">
+              <option value="admin" selected>Tournament Admin (Assigned Tournaments Only)</option>
+              <option value="superadmin">Super Administrator (Full Unrestricted Access)</option>
+            </select>
+          </div>
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" name="can_create_tournaments" value="1" id="newAdminCanCreateTournaments" checked>
+            <label class="form-check-label text-white small" for="newAdminCanCreateTournaments">
+              <strong class="text-info"><i class="bi bi-plus-circle me-1"></i>Permit Tournament Creation</strong> (Allow this admin to create tournaments)
+            </label>
+          </div>
+
+          <!-- Allowed Games Section -->
+          <div class="mb-3" id="allowedGamesContainer">
+            <label class="form-label text-cyan small sub-font">Allowed Games *</label>
+            <p class="text-secondary small mb-2" style="font-size: 0.78rem;">
+              Select which games this administrator is permitted to create and manage:
+            </p>
+            <div class="p-3 bg-elevated rounded border border-subtle">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="allowed_games" value="Free Fire" id="newAdminGameFF">
+                <label class="form-check-label text-white small" for="newAdminGameFF">
+                  <i class="bi bi-controller text-warning me-1"></i>Free Fire / Free Fire MAX
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="allowed_games" value="BGMI" id="newAdminGameBGMI">
+                <label class="form-check-label text-white small" for="newAdminGameBGMI">
+                  <i class="bi bi-controller text-info me-1"></i>PUBG Mobile / BGMI
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="allowed_games" value="Call of Duty: Mobile" id="newAdminGameCODM">
+                <label class="form-check-label text-white small" for="newAdminGameCODM">
+                  <i class="bi bi-controller text-danger me-1"></i>Call of Duty Mobile (CODM)
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div id="initialTourneyAssignmentContainer" class="mb-3">
+            <label class="form-label text-cyan small sub-font">Assign Initial Tournaments</label>
+            <div class="p-3 bg-elevated rounded border border-subtle" style="max-height: 180px; overflow-y: auto;">
+              {% for t in tournaments %}
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" name="tournaments[]" value="{{ t.id }}" id="new_t_check_{{ t.id }}">
+                  <label class="form-check-label text-white small" for="new_t_check_{{ t.id }}">
+                    <strong>{{ t.title }}</strong> <span class="text-cyan">({{ t.game }})</span>
+                  </label>
+                </div>
+              {% else %}
+                <p class="text-muted small mb-0">No tournaments available to assign.</p>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-cyber-cyan">Create Administrator</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function toggleTourneySelector(role) {
+    const box = document.getElementById("initialTourneyAssignmentContainer");
+    const gamesBox = document.getElementById("allowedGamesContainer");
+    if (box) {
+      box.style.display = (role === "superadmin") ? "none" : "block";
+    }
+    if (gamesBox) {
+      gamesBox.style.display = (role === "superadmin") ? "none" : "block";
+    }
+  }
+</script>
+{% endblock %}

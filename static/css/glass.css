@@ -1,84 +1,169 @@
 /* ==========================================================================
-   ArenaX — Professional Card & Input System
+   ArenaX — Glass Panel & Form System
    ========================================================================== */
 
+/* ── Core glass panel ── */
 .glass-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-subtle);
-  transition: all var(--transition-base);
-  position: relative;
-  overflow: hidden;
+  transition: box-shadow var(--transition-base), transform var(--transition-base),
+              border-color var(--transition-base);
 }
 
-/* Subtle Interactive Effects on Hover Only */
+[data-theme="light"] .glass-panel {
+  background: rgba(255,255,255,.88);
+  border-color: rgba(0,0,0,.07);
+  box-shadow: 0 2px 16px rgba(0,0,0,.08);
+}
+
+/* Hover glows */
 .glass-panel-glow-cyan:hover {
-  border-color: var(--accent-primary);
-  box-shadow: var(--shadow-md);
+  border-color: rgba(59,130,246,.4);
+  box-shadow: var(--shadow-glow-blue);
   transform: translateY(-2px);
 }
-
 .glass-panel-glow-purple:hover {
-  border-color: var(--accent-secondary);
-  box-shadow: var(--shadow-md);
+  border-color: rgba(139,92,246,.4);
+  box-shadow: var(--shadow-glow-purple);
   transform: translateY(-2px);
 }
 
-/* Professional Form Inputs */
+/* ── Form Inputs ── */
 .cyber-input {
   background: var(--bg-elevated) !important;
   border: 1px solid var(--border-medium) !important;
   color: var(--text-primary) !important;
   border-radius: var(--radius-md) !important;
-  padding: 0.75rem 1rem !important;
+  padding: .75rem 1rem !important;
   font-family: var(--font-body) !important;
-  transition: all var(--transition-fast) !important;
+  font-size: .9rem !important;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast),
+              background var(--transition-fast) !important;
 }
 
 .cyber-input:focus {
   border-color: var(--accent-primary) !important;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+  box-shadow: 0 0 0 3px rgba(59,130,246,.15) !important;
   outline: none !important;
   background: var(--bg-hover) !important;
+  color: var(--text-primary) !important;
 }
 
-.cyber-input::placeholder {
-  color: var(--text-muted) !important;
+.cyber-input::placeholder { color: var(--text-muted) !important; opacity: 1 !important; }
+
+/* Light mode inputs */
+[data-theme="light"] .cyber-input {
+  background: #F9FAFB !important;
+  border-color: #D1D5DB !important;
+  color: #111827 !important;
+}
+[data-theme="light"] .cyber-input:focus {
+  background: #FFFFFF !important;
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12) !important;
+}
+[data-theme="light"] .cyber-input::placeholder { color: #9CA3AF !important; }
+
+/* Disabled inputs */
+.cyber-input:disabled {
+  opacity: .6;
+  cursor: not-allowed;
 }
 
+/* Select */
 .cyber-select {
   background-color: var(--bg-elevated) !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--border-medium) !important;
+  border-radius: var(--radius-md) !important;
+  padding: .75rem 1rem !important;
+  font-family: var(--font-body) !important;
+  transition: border-color var(--transition-fast) !important;
 }
-
+.cyber-select:focus {
+  border-color: var(--accent-primary) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(59,130,246,.15) !important;
+}
 .cyber-select option {
   background: var(--bg-card);
   color: var(--text-primary);
 }
+[data-theme="light"] .cyber-select {
+  background: #F9FAFB !important;
+  border-color: #D1D5DB !important;
+  color: #111827 !important;
+}
+[data-theme="light"] .cyber-select:focus {
+  background: #FFFFFF !important;
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12) !important;
+}
+[data-theme="light"] .cyber-select option {
+  background: #FFFFFF;
+  color: #111827;
+}
 
-/* Stat Counter Cards */
+/* Input group addon */
+.input-group-text {
+  background: var(--bg-elevated) !important;
+  border-color: var(--border-medium) !important;
+  color: var(--text-secondary) !important;
+}
+[data-theme="light"] .input-group-text {
+  background: #F3F4F6 !important;
+  border-color: #D1D5DB !important;
+  color: #6B7280 !important;
+}
+
+/* Form label */
+.form-label {
+  color: var(--text-secondary);
+  font-size: .875rem;
+  margin-bottom: .4rem;
+}
+
+/* Checkbox */
+.form-check-input {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-medium);
+}
+.form-check-input:checked {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+}
+.form-check-label { color: var(--text-secondary); }
+[data-theme="light"] .form-check-input {
+  background-color: #F9FAFB;
+  border-color: #D1D5DB;
+}
+[data-theme="light"] .form-check-label {
+  color: #374151;
+}
+
+/* ── Stat cards ── */
 .stat-card {
   padding: 1.5rem 1rem;
   border-radius: var(--radius-lg);
   text-align: center;
 }
-
 .stat-number {
   font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 800;
   line-height: 1.1;
-  margin-bottom: 0.25rem;
+  margin-bottom: .25rem;
   color: var(--text-primary);
 }
-
 .stat-label {
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: .82rem;
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-secondary);
-  letter-spacing: 0.5px;
+  letter-spacing: .5px;
 }

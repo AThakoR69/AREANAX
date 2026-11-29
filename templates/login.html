@@ -6,50 +6,95 @@
 <div class="container py-5">
   <div class="row justify-content-center">
     <div class="col-md-6 col-lg-5">
-      <div class="glass-panel p-4 p-md-5">
+      <div class="glass-panel p-4 p-md-5 fade-in-up">
         <div class="text-center mb-4">
-          <h2 class="brand-font text-primary">PLAYER <span class="text-accent">LOGIN</span></h2>
-          <p class="text-secondary small">Enter your arena credentials to manage squads and matches.</p>
+          <h2 class="brand-font" style="color:var(--text-primary);">PLAYER <span style="color:var(--accent-primary);">LOGIN</span></h2>
+          <p class="small" style="color:var(--text-secondary);">Enter your arena credentials to manage squads and matches.</p>
         </div>
 
-        <form method="POST" action="{{ url_for('auth.login') }}">
+        <form method="POST" action="{{ url_for('auth.login') }}" id="login-form" novalidate>
           <div class="mb-3">
-            <label class="form-label text-accent sub-font">Email Address</label>
+            <label class="form-label sub-font" style="color:var(--accent-primary);" for="login-email">Email Address</label>
             <div class="input-group">
-              <span class="input-group-text bg-elevated border-subtle text-secondary"><i class="bi bi-envelope"></i></span>
-              <input type="email" name="email" class="form-control cyber-input" placeholder="player@arenax.com" value="{{ email or '' }}" required autofocus>
+              <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+              <input type="email" id="login-email" name="email" class="form-control cyber-input" placeholder="player@arenax.com" value="{{ email or '' }}" required autofocus>
             </div>
+            <div id="err-email" style="display:none; color:var(--accent-danger); font-size:.8rem; margin-top:4px;"></div>
           </div>
 
           <div class="mb-3">
             <div class="d-flex justify-content-between">
-              <label class="form-label text-accent sub-font">Password</label>
-              <a href="{{ url_for('auth.forgot_password') }}" class="small text-secondary text-decoration-none">Forgot?</a>
+              <label class="form-label sub-font" style="color:var(--accent-primary);" for="login-password">Password</label>
+              <a href="{{ url_for('auth.forgot_password') }}" class="small text-decoration-none" style="color:var(--text-secondary);">Forgot?</a>
             </div>
             <div class="input-group">
-              <span class="input-group-text bg-elevated border-subtle text-secondary"><i class="bi bi-key"></i></span>
-              <input type="password" name="password" class="form-control cyber-input" placeholder="••••••••" required>
+              <span class="input-group-text"><i class="bi bi-key"></i></span>
+              <input type="password" id="login-password" name="password" class="form-control cyber-input" placeholder="••••••••" required>
+              <button type="button" class="input-group-text" style="cursor:pointer;" onclick="toggleLoginPass()" aria-label="Toggle password">
+                <i class="bi bi-eye" id="pass-eye"></i>
+              </button>
             </div>
+            <div id="err-password" style="display:none; color:var(--accent-danger); font-size:.8rem; margin-top:4px;"></div>
           </div>
 
           <div class="mb-4 form-check">
-            <input type="checkbox" name="remember" class="form-check-input bg-elevated border-subtle" id="rememberMe">
-            <label class="form-check-label text-secondary small" for="rememberMe">Keep me signed in</label>
+            <input type="checkbox" name="remember" class="form-check-input" id="rememberMe">
+            <label class="form-check-label small" for="rememberMe">Keep me signed in</label>
           </div>
 
-          <button type="submit" class="btn btn-primary w-100 py-3 mb-3">
-            Sign In To Arena
+          <button type="submit" id="login-btn" class="btn btn-primary w-100 py-3 mb-3">
+            <span id="login-btn-text"><i class="bi bi-lightning-fill me-2"></i>Sign In To Arena</span>
+            <span id="login-btn-loading" style="display:none;"><span class="cyber-spinner-sm me-2"></span>Signing In...</span>
           </button>
         </form>
 
-        <div class="text-center text-muted small mb-3">or</div>
+        <div class="text-center small mb-3" style="color:var(--text-muted);">or</div>
         {% include 'partials/google_signin.html' %}
 
-        <div class="text-center text-muted small">
-          Don't have an account yet? <a href="{{ url_for('auth.register') }}" class="text-accent text-decoration-none fw-bold">Create Account</a>
+        <div class="text-center small" style="color:var(--text-muted);">
+          Don't have an account yet? <a href="{{ url_for('auth.register') }}" class="text-decoration-none fw-bold" style="color:var(--accent-primary);">Create Account</a>
         </div>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleLoginPass() {
+  const inp = document.getElementById('login-password');
+  const ico = document.getElementById('pass-eye');
+  if (inp.type === 'password') { inp.type = 'text';  ico.className = 'bi bi-eye-slash'; }
+  else                         { inp.type = 'password'; ico.className = 'bi bi-eye'; }
+}
+
+document.getElementById('login-form').addEventListener('submit', function(e) {
+  let valid = true;
+  const email = document.getElementById('login-email').value.trim();
+  const pwd   = document.getElementById('login-password').value;
+
+  function showErr(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.style.display = msg ? 'block' : 'none'; }
+  showErr('err-email', ''); showErr('err-password', '');
+
+  if (!email) { showErr('err-email', 'Email address is required.'); valid = false; }
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showErr('err-email', 'Enter a valid email address.'); valid = false; }
+
+  if (!pwd)       { showErr('err-password', 'Password is required.'); valid = false; }
+  else if (pwd.length < 4) { showErr('err-password', 'Password seems too short.'); valid = false; }
+
+  if (!valid) { e.preventDefault(); return; }
+
+  document.getElementById('login-btn-text').style.display = 'none';
+  document.getElementById('login-btn-loading').style.display = 'inline-flex';
+  document.getElementById('login-btn').disabled = true;
+});
+</script>
+<style>
+.cyber-spinner-sm {
+  display:inline-block; width:16px; height:16px;
+  border:2px solid rgba(255,255,255,.3); border-top-color:#fff;
+  border-radius:50%; animation:spin .8s linear infinite; vertical-align:middle;
+}
+</style>
 {% endblock %}

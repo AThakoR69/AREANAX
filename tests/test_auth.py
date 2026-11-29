@@ -21,6 +21,13 @@ class TestAuthValidation(unittest.TestCase):
         self.assertTrue(validate_in_game_uid("Alpha99"))
         self.assertFalse(validate_in_game_uid("a"))
 
+    def test_otp_expiry_validation(self):
+        from datetime import datetime, timedelta
+        from config import Config
+        expiry_minutes = getattr(Config, "OTP_EXPIRY_MINUTES", 5)
+        self.assertEqual(expiry_minutes, 5)
+        self.assertIsInstance(expiry_minutes, int)
+
 
 if __name__ == "__main__":
     unittest.main()

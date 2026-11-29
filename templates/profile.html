@@ -10,16 +10,33 @@
         <div class="d-flex flex-column flex-md-row align-items-center gap-4 text-center text-md-start">
           <!-- Avatar -->
           <div class="position-relative">
-            <img src="{{ url_for('static', filename='uploads/profile/' + user.profile_pic) if user.profile_pic != 'default_avatar.png' else 'https://via.placeholder.com/120/12182b/00f0ff?text=' + user.name[:2]|upper }}" 
-                 alt="Avatar" class="rounded-circle border border-cyan p-1" style="width: 120px; height: 120px; object-fit: cover;">
-            <span class="position-absolute bottom-0 end-0 badge bg-success rounded-pill p-2"><span class="visually-hidden">Online</span></span>
+            <img
+              src="{{ url_for('static', filename='uploads/profile/' + user.profile_pic) if user.profile_pic != 'default_avatar.png' else 'https://via.placeholder.com/120/12182b/00f0ff?text=' + user.name[:2]|upper }}"
+              alt="Avatar" class="rounded-circle border border-cyan p-1"
+              style="width: 120px; height: 120px; object-fit: cover;">
+            <span class="position-absolute bottom-0 end-0 badge bg-success rounded-pill p-2"><span
+                class="visually-hidden">Online</span></span>
           </div>
 
           <div class="flex-grow-1">
             <div class="badge bg-purple bg-opacity-25 text-purple border border-purple mb-1">ARENA OPERATIVE</div>
             <h2 class="brand-font mb-1 text-white">{{ user.name }}</h2>
-            <p class="text-cyan sub-font fs-5 mb-2">UID: {{ user.in_game_uid or 'Unassigned' }}</p>
-            <p class="text-muted small mb-0">{{ user.bio or 'No bio added yet. Enter the competitive battlegrounds and forge your legend.' }}</p>
+            <div class="my-2">
+              {% if user.game_uids %}
+              <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-md-start">
+                {% for g in user.game_uids %}
+                <span class="badge bg-elevated border border-cyan text-cyan px-2 py-1 fs-6">
+                  <i class="bi bi-controller me-1"></i><strong>{{ g.game }}:</strong> {{ g.in_game_uid }} {% if
+                  g.in_game_name %}<small class="text-white">({{ g.in_game_name }})</small>{% endif %}
+                </span>
+                {% endfor %}
+              </div>
+              {% else %}
+              <p class="text-cyan sub-font fs-5 mb-1">UID: {{ user.in_game_uid or 'Unassigned' }}</p>
+              {% endif %}
+            </div>
+            <p class="text-muted small mb-0">{{ user.bio or 'No bio added yet. Enter the competitive battlegrounds and
+              forge your legend.' }}</p>
           </div>
 
           <div>

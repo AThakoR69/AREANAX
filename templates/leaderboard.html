@@ -2,6 +2,230 @@
 
 {% block title %}ArenaX — Live Overall Leaderboard{% endblock %}
 
+{% block extra_css %}
+<style>
+  /* ==========================================================================
+     Tournament Standings Light Theme Contrast Fix (Photo 2)
+     ========================================================================== */
+  [data-theme="light"] .leaderboard-table {
+    --bs-table-bg: #ffffff !important;
+    --bs-table-color: #1e293b !important;
+  }
+  [data-theme="light"] .leaderboard-table thead th {
+    color: #475569 !important;
+    font-weight: 700 !important;
+    background: transparent !important;
+    border: none !important;
+  }
+  [data-theme="light"] .leaderboard-table tbody tr {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
+  }
+  [data-theme="light"] .leaderboard-table tbody tr td {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border-top: 1px solid #e2e8f0 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+  [data-theme="light"] .leaderboard-table tbody tr td:first-child {
+    border-left: 1px solid #e2e8f0 !important;
+    border-top-left-radius: 8px !important;
+    border-bottom-left-radius: 8px !important;
+  }
+  [data-theme="light"] .leaderboard-table tbody tr td:last-child {
+    border-right: 1px solid #e2e8f0 !important;
+    border-top-right-radius: 8px !important;
+    border-bottom-right-radius: 8px !important;
+  }
+  [data-theme="light"] .leaderboard-table tbody tr:hover td {
+    background: #f8fafc !important;
+    background-color: #f8fafc !important;
+  }
+  [data-theme="light"] .leaderboard-table .team-row-name {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+  [data-theme="light"] .leaderboard-table .text-cyan {
+    color: #0284c7 !important;
+    font-weight: 700 !important;
+  }
+  [data-theme="light"] .leaderboard-table .pts-col {
+    color: #334155 !important;
+    font-weight: 600 !important;
+  }
+  [data-theme="light"] .leaderboard-table .total-points-badge {
+    color: #2563eb !important;
+    font-weight: 800 !important;
+  }
+  [data-theme="light"] .leaderboard-table .rank-other {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  /* ==========================================================================
+     Team Modal Dark & Light Mode Visibility Fix (Photo 1)
+     ========================================================================== */
+  #teamDetailsModal .modal-content {
+    background: #111625 !important;
+    color: #f1f5f9 !important;
+    border: 1px solid rgba(0, 240, 255, 0.25) !important;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8) !important;
+  }
+  #teamDetailsModal .modal-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+  .team-modal-table {
+    width: 100%;
+    border-collapse: collapse !important;
+    background: transparent !important;
+  }
+  .team-modal-table thead th {
+    background: #171e33 !important;
+    color: #00f0ff !important;
+    font-family: var(--font-heading, sans-serif);
+    font-size: 0.78rem;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-bottom: 2px solid rgba(0, 240, 255, 0.3) !important;
+    border-top: none !important;
+  }
+  .team-modal-table tbody tr,
+  .team-modal-table tbody tr td {
+    background: #161c2e !important;
+    background-color: #161c2e !important;
+    color: #f1f5f9 !important;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-top: none !important;
+  }
+  .team-modal-table tbody tr:hover td {
+    background: #1f2740 !important;
+    background-color: #1f2740 !important;
+  }
+  .team-modal-table .player-name {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 0.95rem;
+  }
+  .team-modal-table .kills-val {
+    color: #00f0ff !important;
+    font-weight: 800 !important;
+    font-size: 1rem;
+  }
+  .team-modal-table .damage-val {
+    color: #fbbf24 !important;
+    font-weight: 800 !important;
+    font-size: 1rem;
+  }
+  .team-modal-table .team-role-badge {
+    background: rgba(0, 240, 255, 0.12) !important;
+    color: #38bdf8 !important;
+    border: 1px solid rgba(0, 240, 255, 0.3) !important;
+    font-weight: 600;
+  }
+  .team-modal-table .match-name,
+  .team-modal-table .match-rank {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+  }
+  .team-modal-table .match-kills {
+    color: #00f0ff !important;
+    font-weight: 800 !important;
+  }
+  .team-modal-table .match-pts {
+    color: #cbd5e1 !important;
+    font-weight: 600 !important;
+  }
+  .team-modal-table .match-total-pts {
+    color: #4ade80 !important;
+    font-weight: 800 !important;
+    font-size: 1rem;
+  }
+
+  /* Light Theme Team Details Modal Overrides */
+  [data-theme="light"] #teamDetailsModal .modal-content {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12) !important;
+  }
+  [data-theme="light"] #teamDetailsModal .modal-header {
+    background: #f8fafc !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+  [data-theme="light"] #teamDetailsModal .modal-title,
+  [data-theme="light"] .team-modal-heading {
+    color: #0f172a !important;
+  }
+  [data-theme="light"] .team-modal-subtext {
+    color: #475569 !important;
+  }
+  [data-theme="light"] .team-modal-highlight {
+    color: #0f172a !important;
+  }
+  [data-theme="light"] .team-modal-pts-badge {
+    background: #f0f9ff !important;
+    color: #0284c7 !important;
+    border: 1px solid #bae6fd !important;
+  }
+  [data-theme="light"] .team-modal-table thead th {
+    background: #f1f5f9 !important;
+    color: #0284c7 !important;
+    border-bottom: 2px solid #cbd5e1 !important;
+  }
+  [data-theme="light"] .team-modal-table tbody tr,
+  [data-theme="light"] .team-modal-table tbody tr td {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+  [data-theme="light"] .team-modal-table tbody tr:hover td {
+    background: #f8fafc !important;
+    background-color: #f8fafc !important;
+  }
+  [data-theme="light"] .team-modal-table .player-name {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+  [data-theme="light"] .team-modal-table .kills-val {
+    color: #0284c7 !important;
+    font-weight: 800 !important;
+  }
+  [data-theme="light"] .team-modal-table .damage-val {
+    color: #b45309 !important;
+    font-weight: 800 !important;
+  }
+  [data-theme="light"] .team-modal-table .team-role-badge {
+    background: #f1f5f9 !important;
+    color: #0369a1 !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  [data-theme="light"] .team-modal-table .match-name,
+  [data-theme="light"] .team-modal-table .match-rank {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+  [data-theme="light"] .team-modal-table .match-kills {
+    color: #0284c7 !important;
+    font-weight: 800 !important;
+  }
+  [data-theme="light"] .team-modal-table .match-pts {
+    color: #334155 !important;
+    font-weight: 600 !important;
+  }
+  [data-theme="light"] .team-modal-table .match-total-pts {
+    color: #15803d !important;
+    font-weight: 800 !important;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-5">
   <!-- Header & Tournament Selector -->
@@ -65,6 +289,88 @@
       </div>
     </div>
 
+    <!-- Winner and MVP Section (only when results finalized) -->
+    {% if results_confirmed and champion %}
+    <div class="row g-3 mb-4">
+      {% if champion %}
+      <div class="col-md-6">
+        <div class="glass-panel p-4 glass-panel-glow-cyan">
+          <div class="text-center">
+            <span class="badge bg-warning text-dark mb-2">🏆 CHAMPION</span>
+            <h4 class="brand-font text-white mb-3">{{ champion.team_name }}</h4>
+            <img src="{{ champion.logo_url }}" alt="{{ champion.team_name }}" style="width: 80px; height: 80px; border-radius: 12px; object-fit: cover; border: 3px solid #ffd700;">
+            <div class="mt-3">
+              <p class="text-muted mb-1">Final Rank: #{{ champion.final_rank }}</p>
+              <p class="text-cyan fw-bold fs-5 mb-0">Total Points: {{ champion.total_points }}</p>
+            </div>
+            {% if session.user_id %}
+            <div class="mt-3">
+              <a href="{{ url_for('leaderboard.download_certificate', tournament_id=selected_id, team_id=champion.team_id) }}" class="btn btn-sm btn-warning">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Download Certificate
+              </a>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {% if mvp %}
+      <div class="col-md-6">
+        <div class="glass-panel p-4 glass-panel-glow-purple">
+          <div class="text-center">
+            <span class="badge bg-info text-dark mb-2">⭐ MVP</span>
+            <h4 class="brand-font text-white mb-3">{{ mvp.player_name }}</h4>
+            <p class="text-muted mb-1">Team: {{ mvp.team_name }}</p>
+            <p class="text-muted mb-1">Role: {{ mvp.player_role or '—' }}</p>
+            <div class="mt-3">
+              <p class="text-cyan fw-bold mb-1">Total Kills: {{ mvp.total_kills }}</p>
+              {% if mvp.total_damage_display %}
+              <p class="text-cyan fw-bold mb-0">Total Damage: {{ mvp.total_damage_display }}</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Match Selector for Multi-Match Tournaments -->
+    {% if matches and matches|length > 1 %}
+    <div class="glass-panel p-3 mb-4">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="text-cyan small fw-bold me-2"><i class="bi bi-filter-square me-1"></i>SELECT SCOREBOARD:</span>
+        <a href="{{ url_for('leaderboard.live_leaderboard', tournament_id=selected_id, view='overall') }}" class="btn btn-sm {% if view_mode == 'overall' %}btn-cyber-cyan fw-bold{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi bi-trophy me-1"></i>Overall Cumulative Standings
+        </a>
+        {% for match in matches %}
+        <a href="{{ url_for('leaderboard.live_leaderboard', tournament_id=selected_id, view='match', match_id=match.id) }}" class="btn btn-sm {% if view_mode == 'match' and selected_match_id == match.id %}btn-cyber-cyan fw-bold{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi bi-crosshair me-1"></i>Match {{ match.match_number }} ({{ match.map_name }})
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- View Banner Notification -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      {% if view_mode == 'match' and selected_match %}
+        <div>
+          <h5 class="text-white brand-font mb-0">
+            <span class="text-cyan">MATCH {{ selected_match.match_number }}</span> INDEPENDENT SCOREBOARD
+          </h5>
+          <small class="text-secondary">Map: <strong class="text-white">{{ selected_match.map_name }}</strong> &bull; Shows rank, kills, and points earned strictly during Match {{ selected_match.match_number }}</small>
+        </div>
+      {% else %}
+        <div>
+          <h5 class="text-white brand-font mb-0">
+            <span class="text-cyan">{% if matches and matches|length == 1 %}TOURNAMENT{% else %}OVERALL CUMULATIVE{% endif %}</span> STANDINGS
+          </h5>
+          <small class="text-secondary">{% if matches and matches|length > 1 %}Accumulated points across all finalized matches (Sum of Placement + Kill Points){% else %}Official single-match tournament scoreboard{% endif %}</small>
+        </div>
+      {% endif %}
+    </div>
+
     <!-- Leaderboard Table -->
     <div class="glass-panel p-4">
       <div class="table-responsive">
@@ -72,17 +378,19 @@
           <thead>
             <tr>
               <th style="width: 80px;">Rank</th>
-              <th>Team Name</th>
-              <th class="text-center">Matches</th>
+              <th>Team</th>
+              {% if view_mode == 'overall' %}
+              <th class="text-center">Wins</th>
+              {% endif %}
               <th class="text-center">Total Kills</th>
               <th class="text-center">Kill Pts</th>
-              <th class="text-center">Rank Pts</th>
+              <th class="text-center">Placement Pts</th>
               <th class="text-center">Total Points</th>
             </tr>
           </thead>
           <tbody id="leaderboard-body">
             {% for row in standings %}
-              <tr>
+              <tr style="cursor: pointer;" onclick="showTeamDetails({{ row.team_id }}, {{ selected_id }})">
                 <td>
                   <div class="rank-badge {% if row.final_rank == 1 %}rank-1{% elif row.final_rank == 2 %}rank-2{% elif row.final_rank == 3 %}rank-3{% else %}rank-other{% endif %}">
                     #{{ row.final_rank }}
@@ -90,20 +398,46 @@
                 </td>
                 <td>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="fw-bold text-white">{{ row.team_name }}</span>
+                    <img src="{{ row.logo_url }}" alt="{{ row.team_name }}" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover; border: 1px solid #00f0ff;">
+                    <div>
+                      <span class="fw-bold team-row-name d-block">
+                        {% if (view_mode == 'match' or (matches and matches|length == 1)) and (row.final_rank == 1 or row.match_rank == 1) %}
+                          <span class="winner-trophy me-1" title="Match Winner">🏆</span>
+                        {% endif %}
+                        {{ row.team_name }}
+                      </span>
+                      {# Show individual player stats for match/single-match scoreboards when player data is available #}
+                      {% if (view_mode == 'match' or (matches and matches|length == 1)) and row.players %}
+                      <div class="d-flex flex-wrap gap-2 mt-1">
+                        {% for p in row.players %}
+                        <span class="small" style="font-size:0.72rem; opacity:0.85;">
+                          <span style="color:var(--color-cyan);">{{ p.player_name }}</span>
+                          {% if p.kills is not none %}<span class="ms-1" title="Kills" style="color:#fbbf24;">{{ p.kills }}K</span>{% endif %}
+                          {% if p.damage is not none %}<span class="ms-1" title="Damage" style="color:#94a3b8;">{{ p.damage }}dmg</span>{% endif %}
+                        </span>
+                        {% endfor %}
+                      </div>
+                      {% endif %}
+                    </div>
                   </div>
                 </td>
-                <td class="text-center">{{ row.matches_played }}</td>
+                {% if view_mode == 'overall' %}
+                <td class="text-center">
+                  <span class="badge bg-elevated border border-subtle text-cyan px-2 py-1 fw-bold wins-badge">
+                    {{ row.wins_display }}
+                  </span>
+                </td>
+                {% endif %}
                 <td class="text-center text-cyan fw-bold">{{ row.total_kills }}</td>
-                <td class="text-center">{{ row.total_kill_points }}</td>
-                <td class="text-center">{{ row.total_rank_points }}</td>
+                <td class="text-center pts-col">{{ row.total_kill_points }}</td>
+                <td class="text-center pts-col">{{ row.total_rank_points }}</td>
                 <td class="text-center">
                   <span class="total-points-badge">{{ row.total_points }}</span>
                 </td>
               </tr>
             {% else %}
               <tr>
-                <td colspan="7" class="text-center py-5 text-muted">
+                <td colspan="{% if view_mode == 'overall' %}7{% else %}6{% endif %}" class="text-center py-5 text-muted">
                   <i class="bi bi-trophy display-5 d-block mb-2 text-secondary"></i>
                   <h5>No Scores Submitted Yet</h5>
                   <p class="small">Scores will update automatically as match results are imported.</p>
@@ -120,15 +454,179 @@
     </div>
   {% endif %}
 </div>
+
+<!-- Team Details Modal -->
+<div class="modal fade" id="teamDetailsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content glass-panel" style="background:var(--bg-card); color:var(--text-primary);">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title brand-font" style="color:var(--text-primary);" id="teamDetailsTitle">Team Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="teamDetailsContent">
+        <div class="text-center py-4">
+          <div class="spinner-border text-cyan" role="status"></div>
+          <p class="mt-2 text-muted">Loading team details...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/leaderboard.js') }}"></script>
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-    {% if selected_id %}
-      initLiveLeaderboard({{ selected_id }});
+    {% if selected_id and view_mode == 'overall' %}
+      initLiveLeaderboard({{ selected_id }}, '{{ view_mode }}', {% if matches and matches|length == 1 %}true{% else %}false{% endif %});
     {% endif %}
   });
+
+  const ACTIVE_MATCH_ID = {{ selected_match_id if view_mode == 'match' and selected_match_id else 'null' }};
+
+  function showTeamDetails(teamId, tournamentId) {
+    const modal = new bootstrap.Modal(document.getElementById('teamDetailsModal'));
+    const content = document.getElementById('teamDetailsContent');
+    const title = document.getElementById('teamDetailsTitle');
+
+    content.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-cyan" role="status"></div><p class="mt-2 text-muted">Loading team details...</p></div>';
+    modal.show();
+
+    const apiUrl = ACTIVE_MATCH_ID
+      ? `/api/team/${teamId}?tournament_id=${tournamentId}&match_id=${ACTIVE_MATCH_ID}`
+      : `/api/team/${teamId}?tournament_id=${tournamentId}`;
+
+    fetch(apiUrl)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          title.textContent = data.team.team_name;
+          renderTeamDetails(data);
+        } else {
+          content.innerHTML = `<div class="alert alert-danger">${data.message || 'Failed to load team details'}</div>`;
+        }
+      })
+      .catch(error => {
+        content.innerHTML = `<div class="alert alert-danger">Error loading team details: ${error}</div>`;
+      });
+  }
+
+  function renderTeamDetails(data) {
+    const content = document.getElementById('teamDetailsContent');
+    const team = data.team;
+    const roster = data.roster || [];
+    const overall = data.overall || {};
+    const selectedMatch = data.selected_match || null;
+    const matchScores = data.match_scores || [];
+
+    const badgesHtml = (data.match_id && selectedMatch)
+      ? `
+        <span class="badge bg-primary px-3 py-2 fs-6">Match ${selectedMatch.match_number} Rank: #${selectedMatch.rank !== undefined && selectedMatch.rank !== null ? selectedMatch.rank : '—'}</span>
+        <span class="badge bg-dark border border-cyan text-cyan px-3 py-2 fs-6">Match Points: ${selectedMatch.total_points !== undefined && selectedMatch.total_points !== null ? selectedMatch.total_points : '—'}</span>
+      `
+      : `
+        <span class="badge bg-primary px-3 py-2 fs-6">Overall Rank: #${overall.final_rank || '—'}</span>
+        <span class="badge bg-dark border border-cyan text-cyan px-3 py-2 fs-6">Cumulative Points: ${overall.total_points !== undefined ? overall.total_points : '—'}</span>
+      `;
+
+    const statsScopeLabel = (data.match_id && selectedMatch)
+      ? `Match ${selectedMatch.match_number}`
+      : 'Overall (All Matches)';
+
+    let html = `
+      <div class="row mb-4 align-items-center">
+        <div class="col-md-3 text-center mb-3 mb-md-0">
+          <img src="${team.logo_url}" alt="${team.team_name}" style="width: 100px; height: 100px; border-radius: 12px; object-fit: cover; border: 2px solid #00f0ff; box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);">
+        </div>
+        <div class="col-md-9">
+          <h4 class="brand-font text-white mb-1">${team.team_name}</h4>
+          <p class="text-secondary small mb-1"><strong>Captain / IGL:</strong> <span class="text-white fw-semibold">${team.leader_name}</span></p>
+          <p class="text-secondary small mb-1"><strong>Game:</strong> <span class="text-white">${data.game}</span> &bull; <strong>Tournament:</strong> <span class="text-white">${data.tournament_title}</span></p>
+          <div class="mt-2 d-flex gap-2 flex-wrap">
+            ${badgesHtml}
+          </div>
+        </div>
+      </div>
+
+      <h6 class="brand-font text-cyan mb-2 border-bottom border-secondary pb-1"><i class="bi bi-people-fill me-1"></i>Starting Lineup &amp; Player Statistics — ${statsScopeLabel}</h6>
+      <div class="table-responsive mb-4">
+        <table class="team-modal-table align-middle">
+          <thead>
+            <tr>
+              <th>Player Name</th>
+              <th>Assigned Role</th>
+              <th class="text-center">Recorded Kills</th>
+              <th class="text-center">Total Damage</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    if (roster.length === 0) {
+      html += `<tr><td colspan="4" class="text-center py-3 text-muted">No registered squad players found.</td></tr>`;
+    } else {
+      roster.forEach(player => {
+        const damageDisplay = (player.damage !== null && player.damage !== undefined) ? player.damage : '—';
+        html += `
+          <tr>
+            <td class="player-name">${player.player_name}</td>
+            <td><span class="badge team-role-badge">${player.player_role || '—'}</span></td>
+            <td class="text-center kills-val fs-6">${player.kills}</td>
+            <td class="text-center damage-val fs-6">${damageDisplay}</td>
+          </tr>
+        `;
+      });
+    }
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+
+      <h6 class="brand-font text-cyan mb-2 border-bottom border-secondary pb-1"><i class="bi bi-journal-check me-1"></i>Individual Match Results</h6>
+    `;
+
+    if (matchScores.length > 0) {
+      html += `
+        <div class="table-responsive">
+          <table class="team-modal-table align-middle">
+            <thead class="team-modal-thead">
+              <tr>
+                <th>Round</th>
+                <th>Map</th>
+                <th class="text-center">Match Rank</th>
+                <th class="text-center">Kills</th>
+                <th class="text-center">Placement Pts</th>
+                <th class="text-center">Kill Pts</th>
+                <th class="text-center">Total Points</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+      matchScores.forEach(ms => {
+        html += `
+          <tr>
+            <td><strong class="match-name">Match ${ms.match_number}</strong></td>
+            <td><span class="map-badge">${ms.map_name || '—'}</span></td>
+            <td class="text-center fw-bold match-rank">#${ms.rank}</td>
+            <td class="text-center text-cyan fw-bold match-kills">${ms.kills}</td>
+            <td class="text-center match-pts">${ms.rank_points}</td>
+            <td class="text-center match-pts">${ms.kill_points}</td>
+            <td class="text-center fw-bold match-total-pts fs-6">${ms.total_points}</td>
+          </tr>
+        `;
+      });
+      html += `
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else {
+      html += `<p class="text-muted small py-2">No finalized match results recorded yet for this team.</p>`;
+    }
+
+    content.innerHTML = html;
+  }
 </script>
 {% endblock %}

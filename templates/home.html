@@ -10,9 +10,9 @@
   <div class="container hero-content py-lg-5">
     <div class="row justify-content-center">
       <div class="col-lg-10">
-        <div class="d-inline-flex align-items-center gap-2 bg-secondary border border-subtle rounded-pill px-3 py-1 mb-4">
+        <div class="d-inline-flex align-items-center gap-2 rounded-pill px-3 py-1 mb-4" style="background:var(--bg-elevated); border:1px solid var(--border-subtle);">
           <span class="badge bg-primary rounded-pill px-2" style="font-size: 10px;">PRO CIRCUIT</span>
-          <span class="text-white sub-font small">Next-Gen Esports Tournament Platform</span>
+          <span class="sub-font small" style="color:var(--text-secondary);">Next-Gen Esports Tournament Platform</span>
         </div>
         <h1 class="display-3 fw-bold text-uppercase brand-font hero-title mb-4">
           COMPETE. CONQUER.<br><span class="text-accent">BECOME</span> <span class="text-secondary">LEGEND.</span>
@@ -34,7 +34,7 @@
 </section>
 
 <!-- Professional Stats Section -->
-<section class="py-5">
+<section class="py-5 section-animate">
   <div class="container">
     <div class="row g-4 text-center">
       <div class="col-6 col-md-3">
@@ -66,81 +66,75 @@
 </section>
 
 <!-- Professional Games Section with Cover Cards -->
-<section class="py-5">
+<section class="py-5 section-animate">
   <div class="container">
     <div class="text-center mb-5">
       <span class="text-accent text-uppercase fw-bold sub-font">Featured Titles</span>
       <h2 class="brand-font mb-0">Supported Competitive Games</h2>
     </div>
 
-    <div class="row g-4">
+    <div class="row g-4 justify-content-center">
       <!-- BGMI -->
-      <div class="col-12 col-md-6 col-lg-3">
+      <div class="col-12 col-md-6 col-lg-4">
         <div class="glass-panel h-100 d-flex flex-column overflow-hidden game-cover-card">
-          <div class="game-cover-placeholder position-relative" style="height: 180px;">
-            <img src="{{ url_for('static', filename='images/games/bgmi-cover.webp') }}" alt="BGMI" style="width: 100%; height: 100%; object-fit: cover;">
-            <div class="position-absolute bottom-0 left-0 w-100 bg-gradient-dark" style="height: 60px;"></div>
+          <div class="game-cover-placeholder position-relative">
+            <img src="{{ url_for('static', filename=game_banners.get('BGMI', 'images/games/bgmi-cover.webp')) }}" alt="BGMI Cover Art">
+            <div class="position-absolute bottom-0 start-0 w-100 bg-gradient-dark" style="height: 50px;"></div>
           </div>
           <div class="p-4 flex-grow-1 d-flex flex-column">
-            <h5 class="brand-font text-primary mb-2">BGMI</h5>
-            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 small mb-3 align-self-start">Tactical Battle Royale</span>
-            <p class="text-secondary small flex-grow-1">Official 15-point placement system, squad lobby automation for 100-player matches.</p>
+            {% set bgmi_cnt = game_counts.get('BGMI', 0) %}
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h5 class="brand-font text-primary mb-0">BGMI / PUBG MOBILE</h5>
+              <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 small">{{ bgmi_cnt }} {{ 'Tournament' if bgmi_cnt == 1 else 'Tournaments' }}</span>
+            </div>
+            <span class="badge bg-secondary bg-opacity-25 text-secondary small mb-3 align-self-start">Tactical Battle Royale &bull; Max 20 Squads</span>
+            <p class="text-secondary small flex-grow-1">Official 15-point placement system with 1-point per kill. Full squad registration for 20 competitive teams.</p>
             <a href="{{ url_for('tournament.tournament_list', game='BGMI') }}" class="btn btn-outline btn-sm w-100 mt-2">
-              View BGMI Tournaments
+              <i class="bi bi-controller me-1"></i>View Tournaments
             </a>
           </div>
         </div>
       </div>
 
       <!-- Free Fire -->
-      <div class="col-12 col-md-6 col-lg-3">
+      <div class="col-12 col-md-6 col-lg-4">
         <div class="glass-panel h-100 d-flex flex-column overflow-hidden game-cover-card">
-          <div class="game-cover-placeholder position-relative" style="height: 180px;">
-            <img src="{{ url_for('static', filename='images/games/freefire-cover.webp') }}" alt="Free Fire" style="width: 100%; height: 100%; object-fit: cover;">
-            <div class="position-absolute bottom-0 left-0 w-100 bg-gradient-dark" style="height: 60px;"></div>
+          <div class="game-cover-placeholder position-relative">
+            <img src="{{ url_for('static', filename=game_banners.get('Free Fire', 'images/games/freefire-cover.webp')) }}" alt="Free Fire Cover Art">
+            <div class="position-absolute bottom-0 start-0 w-100 bg-gradient-dark" style="height: 50px;"></div>
           </div>
           <div class="p-4 flex-grow-1 d-flex flex-column">
-            <h5 class="brand-font text-primary mb-2">FREE FIRE</h5>
-            <span class="badge bg-orange bg-opacity-10 text-orange border border-orange border-opacity-25 small mb-3 align-self-start">High-Pace Battle Royale</span>
-            <p class="text-secondary small flex-grow-1">Bermuda and Purgatory fast-action squad clash series for 50-player tournaments.</p>
+            {% set ff_cnt = game_counts.get('Free Fire', 0) %}
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h5 class="brand-font text-primary mb-0">FREE FIRE MAX</h5>
+              <span class="badge bg-orange-subtle text-orange border border-warning border-opacity-25 small">{{ ff_cnt }} {{ 'Tournament' if ff_cnt == 1 else 'Tournaments' }}</span>
+            </div>
+            <span class="badge bg-secondary bg-opacity-25 text-secondary small mb-3 align-self-start">Fast-Pace Battle Royale &bull; Max 12 Squads</span>
+            <p class="text-secondary small flex-grow-1">Bermuda, Purgatory, and Kalahari clash series strictly capped at 12 squads (48 players) per tournament.</p>
             <a href="{{ url_for('tournament.tournament_list', game='Free Fire') }}" class="btn btn-outline btn-sm w-100 mt-2">
-              View Free Fire Tournaments
+              <i class="bi bi-controller me-1"></i>View Tournaments
             </a>
           </div>
         </div>
       </div>
 
-      <!-- Call of Duty -->
-      <div class="col-12 col-md-6 col-lg-3">
+      <!-- Call of Duty: Mobile -->
+      <div class="col-12 col-md-6 col-lg-4">
         <div class="glass-panel h-100 d-flex flex-column overflow-hidden game-cover-card">
-          <div class="game-cover-placeholder position-relative" style="height: 180px;">
-            <img src="{{ url_for('static', filename='images/games/call-of-duty-cover.webp') }}" alt="Call of Duty" style="width: 100%; height: 100%; object-fit: cover;">
-            <div class="position-absolute bottom-0 left-0 w-100 bg-gradient-dark" style="height: 60px;"></div>
+          <div class="game-cover-placeholder position-relative">
+            <img src="{{ url_for('static', filename=game_banners.get('Call of Duty: Mobile', 'images/games/call-of-duty-cover.webp')) }}" alt="Call of Duty Cover Art">
+            <div class="position-absolute bottom-0 start-0 w-100 bg-gradient-dark" style="height: 50px;"></div>
           </div>
           <div class="p-4 flex-grow-1 d-flex flex-column">
-            <h5 class="brand-font text-primary mb-2">CALL OF DUTY</h5>
-            <span class="badge bg-yellow bg-opacity-10 text-yellow border border-yellow border-opacity-25 small mb-3 align-self-start">Multiplayer FPS</span>
-            <p class="text-secondary small flex-grow-1">Hardpoint and Search & Destroy tactical league with configurable tournament formats.</p>
+            {% set codm_cnt = game_counts.get('Call of Duty: Mobile', 0) %}
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h5 class="brand-font text-primary mb-0">CALL OF DUTY: MOBILE</h5>
+              <span class="badge bg-yellow-subtle text-yellow border border-warning border-opacity-25 small">{{ codm_cnt }} {{ 'Tournament' if codm_cnt == 1 else 'Tournaments' }}</span>
+            </div>
+            <span class="badge bg-secondary bg-opacity-25 text-secondary small mb-3 align-self-start">Multiplayer Tactical FPS &bull; Max 20 Squads</span>
+            <p class="text-secondary small flex-grow-1">Hardpoint and Search &amp; Destroy competitive league with squad roles for 20 registered teams.</p>
             <a href="{{ url_for('tournament.tournament_list', game='Call of Duty: Mobile') }}" class="btn btn-outline btn-sm w-100 mt-2">
-              View COD Tournaments
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Valorant -->
-      <div class="col-12 col-md-6 col-lg-3">
-        <div class="glass-panel h-100 d-flex flex-column overflow-hidden game-cover-card">
-          <div class="game-cover-placeholder position-relative" style="height: 180px;">
-            <img src="{{ url_for('static', filename='images/games/valorant-cover.webp') }}" alt="Valorant" style="width: 100%; height: 100%; object-fit: cover;">
-            <div class="position-absolute bottom-0 left-0 w-100 bg-gradient-dark" style="height: 60px;"></div>
-          </div>
-          <div class="p-4 flex-grow-1 d-flex flex-column">
-            <h5 class="brand-font text-primary mb-2">VALORANT</h5>
-            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 small mb-3 align-self-start">Tactical 5v5</span>
-            <p class="text-secondary small flex-grow-1">Spike Plant Mumbai server double elimination tournaments with 5-player teams.</p>
-            <a href="{{ url_for('tournament.tournament_list', game='Valorant') }}" class="btn btn-outline btn-sm w-100 mt-2">
-              View Valorant Tournaments
+              <i class="bi bi-controller me-1"></i>View Tournaments
             </a>
           </div>
         </div>
@@ -150,7 +144,7 @@
 </section>
 
 <!-- Featured Tournaments -->
-<section class="py-5" style="background: var(--bg-secondary);">
+<section class="py-5 section-animate" style="background: var(--bg-secondary);">
   <div class="container">
     <div class="d-flex justify-content-between align-items-end mb-4">
       <div>
@@ -228,7 +222,7 @@
 </section>
 
 <!-- Official Scoring Reference Section -->
-<section class="py-5">
+<section class="py-5 section-animate">
   <div class="container">
     <div class="glass-panel p-4 p-md-5">
       <div class="row align-items-center">

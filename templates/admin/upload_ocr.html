@@ -89,45 +89,105 @@
         <div class="glass-panel p-4 glass-panel-glow-purple">
           <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
-              <h5 class="brand-font text-white mb-1"><i class="bi bi-eye-fill text-pink me-2"></i>OCR Verification & Edit Table</h5>
-              <span class="text-muted small">Verify extracted team names, ranks, and kills. Make any manual corrections, then confirm.</span>
+              <h5 class="brand-font mb-1" style="color:var(--text-primary);"><i class="bi bi-eye-fill text-pink me-2"></i>OCR Verification & Edit Table</h5>
+              <span class="small" style="color:var(--text-muted);">Verify recognized team ranks and kills. Enter individual player kills if visible on screenshot. Make manual adjustments, then confirm.</span>
             </div>
             <button type="button" class="btn btn-cyber-outline btn-sm" onclick="addOcrRow()">
-              <i class="bi bi-plus-lg me-1"></i>Add Row
+              <i class="bi bi-plus-lg me-1"></i>Add Team Row
             </button>
           </div>
+
+          {% if extracted_data.get('ocr_warning') %}
+            <div class="alert alert-warning small mb-4">
+              <i class="bi bi-exclamation-triangle me-1"></i>{{ extracted_data.ocr_warning }}
+            </div>
+          {% endif %}
+
+          <datalist id="regTeamsList">
+            {% for rt in registered_teams %}
+              <option value="{{ rt.team_name }}"></option>
+            {% endfor %}
+          </datalist>
 
           <form method="POST" action="{{ url_for('ocr.confirm_ocr_import') }}">
             <input type="hidden" name="tournament_id" value="{{ selected_tourney_id }}">
             <input type="hidden" name="match_id" value="{{ selected_match_id }}">
 
             <div class="table-responsive mb-4">
-              <table class="table table-dark table-bordered align-middle">
+              <table class="table table-bordered align-middle" style="color:var(--text-primary);">
                 <thead>
-                  <tr class="text-cyan sub-font text-center">
-                    <th style="width: 100px;">Rank #</th>
-                    <th>Extracted Team Name</th>
-                    <th style="width: 140px;">Kills</th>
-                    <th style="width: 80px;">Action</th>
+                  <tr class="text-cyan sub-font text-center" style="background:var(--bg-elevated);">
+                    <th style="width: 70px;">Rank</th>
+                    <th>Team Name</th>
+                    <th style="width: 90px;">Team Kills</th>
+                    <th style="width: 80px;" title="Player 1 Kills">P1 Kills</th>
+                    <th style="width: 80px;" title="Player 2 Kills">P2 Kills</th>
+                    <th style="width: 80px;" title="Player 3 Kills">P3 Kills</th>
+                    <th style="width: 80px;" title="Player 4 Kills">P4 Kills</th>
+                    <th style="width: 90px;" title="Total Damage (optional)">Damage</th>
+                    <th style="width: 60px;">Action</th>
                   </tr>
                 </thead>
                 <tbody id="ocr-rows-container">
-                  {% for item in extracted_data %}
+                  {% for item in extracted_data.get('teams', []) %}
                     <tr>
                       <td>
-                        <input type="number" name="rank[]" class="form-control cyber-input text-center" value="{{ item.rank }}" required>
+                        <input type="number" name="rank[]" class="form-control cyber-input text-center form-control-sm" value="{{ item.rank }}" required>
                       </td>
                       <td>
-                        <input type="text" name="team_name[]" class="form-control cyber-input" value="{{ item.team_name }}" required>
+                        <div class="input-group input-group-sm">
+                          <input type="text" name="team_name[]" class="form-control cyber-input form-control-sm {% if item.get('match_type') == 'unmatched' %}border-warning text-warning{% elif item.get('match_type') in ('exact', 'normalized', 'alphanumeric', 'fuzzy_high') %}border-success{% endif %}" value="{{ item.get('matched_team_name') or item.team_name }}" required list="regTeamsList" placeholder="Team Name">
+                          {% if registered_teams %}
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Pick Registered Team"></button>
+                            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                              <li><h6 class="dropdown-header">Registered Teams</h6></li>
+                              {% for rt in registered_teams %}
+                                <li><a class="dropdown-item small" href="javascript:void(0)" onclick="this.closest('.input-group').querySelector('input').value='{{ rt.team_name }}';">{{ rt.team_name }}</a></li>
+                              {% endfor %}
+                            </ul>
+                          {% endif %}
+                        </div>
+                        {% if item.get('match_type') == 'unmatched' %}
+                          <small class="text-warning d-block mt-1" style="font-size: 0.72rem;"><i class="bi bi-question-circle me-1"></i>Unmatched OCR name. Select registered team above.</small>
+                        {% elif item.get('match_type') in ('fuzzy_high', 'alphanumeric', 'candidate') %}
+                          <small class="text-success d-block mt-1" style="font-size: 0.72rem;"><i class="bi bi-check2-circle me-1"></i>Matched from "{{ item.team_name }}"</small>
+                        {% endif %}
                       </td>
                       <td>
-                        <input type="number" name="kills[]" class="form-control cyber-input text-center" value="{{ item.kills }}" required>
+                        <input type="number" name="kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ item.kills }}" required>
+                      </td>
+                      <td>
+                        <input type="number" name="player1_kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ item.get('player1_kills', '') }}" placeholder="—">
+                      </td>
+                      <td>
+                        <input type="number" name="player2_kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ item.get('player2_kills', '') }}" placeholder="—">
+                      </td>
+                      <td>
+                        <input type="number" name="player3_kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ item.get('player3_kills', '') }}" placeholder="—">
+                      </td>
+                      <td>
+                        <input type="number" name="player4_kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ item.get('player4_kills', '') }}" placeholder="—">
+                      </td>
+                      <td>
+                        <input type="number" name="damage[]" class="form-control cyber-input text-center form-control-sm" value="{{ item.get('damage', '') }}" placeholder="—">
                       </td>
                       <td class="text-center">
                         <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()">
                           <i class="bi bi-trash"></i>
                         </button>
                       </td>
+                    </tr>
+                  {% else %}
+                    <tr>
+                      <td><input type="number" name="rank[]" class="form-control cyber-input text-center form-control-sm" value="1" required></td>
+                      <td><input type="text" name="team_name[]" class="form-control cyber-input form-control-sm" placeholder="Enter Team Name" required></td>
+                      <td><input type="number" name="kills[]" class="form-control cyber-input text-center form-control-sm" value="0" required></td>
+                      <td><input type="number" name="player1_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+                      <td><input type="number" name="player2_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+                      <td><input type="number" name="player3_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+                      <td><input type="number" name="player4_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+                      <td><input type="number" name="damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+                      <td class="text-center"><button type="button" class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
                     </tr>
                   {% endfor %}
                 </tbody>
@@ -148,5 +208,25 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+  <script>
+    function addOcrRow() {
+      const container = document.getElementById('ocr-rows-container');
+      if (!container) return;
+      const rowCount = container.querySelectorAll('tr').length + 1;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="number" name="rank[]" class="form-control cyber-input text-center form-control-sm" value="${rowCount}" required></td>
+        <td><input type="text" name="team_name[]" class="form-control cyber-input form-control-sm" placeholder="Team Name" list="regTeamsList" required></td>
+        <td><input type="number" name="kills[]" class="form-control cyber-input text-center form-control-sm" value="0" required></td>
+        <td><input type="number" name="player1_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+        <td><input type="number" name="player2_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+        <td><input type="number" name="player3_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+        <td><input type="number" name="player4_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+        <td><input type="number" name="damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—"></td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+      `;
+      container.appendChild(tr);
+    }
+  </script>
 </body>
 </html>

@@ -5,30 +5,103 @@
 {% block content %}
 <div class="container py-5">
   <div class="glass-panel p-4 mb-4 glass-panel-glow-purple">
-    <h2 class="brand-font text-white mb-1">ARENA <span class="text-purple">DISPATCH</span></h2>
-    <p class="text-muted small mb-0">Official updates, championship schedules, and tournament meta announcements.</p>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div>
+        <h2 class="brand-font text-white mb-1">ARENA <span class="text-purple">DISPATCH</span></h2>
+        <p class="text-muted small mb-0">Official updates, championship schedules, and tournament meta announcements.</p>
+      </div>
+      <span class="badge bg-elevated border border-cyan text-cyan px-3 py-2">
+        <i class="bi bi-broadcast me-1"></i>Live Broadcast Feed
+      </span>
+    </div>
   </div>
 
   <div class="row g-4">
     {% for n in news_list %}
       <div class="col-md-6">
-        <div class="glass-panel h-100 p-4 d-flex flex-column glass-panel-glow-cyan">
+        <div class="glass-panel h-100 p-4 d-flex flex-column glass-panel-glow-cyan position-relative">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <span class="badge bg-purple">{{ n.category }}</span>
             <small class="text-muted">{{ n.created_at.strftime('%d %b %Y') if n.created_at else '' }}</small>
           </div>
+          
+          {% if n.image and n.image != 'default_news.jpg' %}
+            <div class="mb-3 rounded overflow-hidden" style="max-height: 180px;">
+              <img src="{{ url_for('static', filename='uploads/tournaments/' ~ n.image) }}" alt="{{ n.title }}" class="w-100 h-100 object-fit-cover rounded" onerror="this.parentElement.style.display='none';">
+            </div>
+          {% endif %}
+
           <h4 class="brand-font text-white mb-2">{{ n.title }}</h4>
-          <p class="text-muted flex-grow-1">{{ n.summary or n.content[:150] }}</p>
-          <div class="border-top border-secondary pt-3 mt-2">
-            <span class="text-cyan small fw-bold">Published by ArenaX Official Org</span>
+          {% if n.summary and n.summary != n.content %}
+            <p class="text-white-50 small fw-semibold mb-2">{{ n.summary }}</p>
+          {% endif %}
+          <p class="text-secondary flex-grow-1 mb-0" style="line-height: 1.65; white-space: pre-line;">{{ n.content }}</p>
+          
+          <div class="border-top border-subtle pt-3 mt-3 d-flex justify-content-between align-items-center">
+            <span class="text-cyan small fw-semibold">
+              <i class="bi bi-shield-fill-check me-1"></i>{{ n.author_name or 'ArenaX Official Org' }}
+            </span>
+            
+            <!-- AJAX Like Button -->
+            <button type="button" 
+                    class="btn btn-sm btn-like {% if n.user_has_liked %}btn-pink text-white{% else %}btn-outline-danger text-pink{% endif %}" 
+                    data-news-id="{{ n.id }}"
+                    onclick="toggleNewsLike({{ n.id }}, this)" 
+                    title="Like this article">
+              <i class="bi {% if n.user_has_liked %}bi-heart-fill{% else %}bi-heart{% endif %} me-1"></i>
+              <span class="like-count fw-bold">{{ n.likes_count or 0 }}</span>
+            </button>
           </div>
         </div>
       </div>
     {% else %}
-      <div class="col-12 text-center py-5 text-muted">
+      <div class="col-12 text-center py-5 text-muted glass-panel">
+        <i class="bi bi-newspaper display-5 d-block mb-3 text-secondary"></i>
         <h5>No news articles published yet.</h5>
+        <p class="small text-secondary">Stay tuned! Official tournament updates and schedules will appear here.</p>
       </div>
     {% endfor %}
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function toggleNewsLike(newsId, btn) {
+    try {
+      btn.disabled = true;
+      const res = await fetch(`/api/news/${newsId}/like`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }
+      });
+
+      if (res.status === 401) {
+        alert("Please log in to like news announcements.");
+        window.location.href = "/login?next=/news";
+        return;
+      }
+
+      const data = await res.json();
+      if (data.success) {
+        const countSpan = btn.querySelector(".like-count");
+        const heartIcon = btn.querySelector("i");
+        
+        countSpan.textContent = data.likes_count;
+        if (data.liked) {
+          btn.className = "btn btn-sm btn-like btn-pink text-white";
+          heartIcon.className = "bi bi-heart-fill me-1";
+        } else {
+          btn.className = "btn btn-sm btn-like btn-outline-danger text-pink";
+          heartIcon.className = "bi bi-heart me-1";
+        }
+      } else {
+        alert(data.message || "Could not update like.");
+      }
+    } catch (err) {
+      console.error("News like error:", err);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+</script>
 {% endblock %}

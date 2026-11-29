@@ -22,8 +22,79 @@ def admin_required(f):
         if "admin_id" not in session:
             flash("Administrator login required.", "danger")
             return redirect(url_for("admin.admin_login", next=request.url))
+        
+        # Check active status
+        admin_id = session.get("admin_id")
+        admin = query_db("SELECT status, role FROM admins WHERE id = %s", (admin_id,), one=True)
+        if not admin or admin.get("status") == "inactive":
+            session.clear()
+            flash("Your administrator account is inactive or disabled. Contact Super Admin.", "danger")
+            return redirect(url_for("admin.admin_login"))
+        session["admin_role"] = admin.get("role", "admin")
         return f(*args, **kwargs)
     return decorated_function
+
+
+def superadmin_required(f):
+    """Decorator strictly requiring Super Admin role."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if "admin_id" not in session:
+            flash("Administrator login required.", "danger")
+            return redirect(url_for("admin.admin_login", next=request.url))
+        
+        admin_id = session.get("admin_id")
+        admin = query_db("SELECT status, role FROM admins WHERE id = %s", (admin_id,), one=True)
+        if not admin or admin.get("status") == "inactive":
+            session.clear()
+            flash("Your administrator account is inactive.", "danger")
+            return redirect(url_for("admin.admin_login"))
+        
+        if admin.get("role") != "superadmin":
+            flash("Access denied. This section requires Super Administrator privileges.", "danger")
+            return redirect(url_for("admin.dashboard"))
+        
+        session["admin_role"] = "superadmin"
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def tournament_admin_required(tourney_id_param="tourney_id"):
+    """
+    Decorator enforcing that normal Admins can only view/manage their assigned tournaments.
+    Super Admins bypass with full unrestricted platform access.
+    """
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            if "admin_id" not in session:
+                flash("Administrator login required.", "danger")
+                return redirect(url_for("admin.admin_login", next=request.url))
+            
+            admin_role = session.get("admin_role", "admin")
+            admin_id = session.get("admin_id")
+            
+            if admin_role == "superadmin":
+                return f(*args, **kwargs)
+
+            # Retrieve target tournament_id from route kwargs, query params, or form
+            tid = kwargs.get(tourney_id_param)
+            if not tid:
+                tid = request.args.get(tourney_id_param) or request.form.get(tourney_id_param)
+                if not tid and tourney_id_param == "tourney_id":
+                    tid = request.args.get("tournament_id") or request.form.get("tournament_id")
+            
+            if tid:
+                try:
+                    from models import AdminAssignment
+                    if not AdminAssignment.can_manage_tournament(admin_id, admin_role, int(tid)):
+                        flash("Access denied. You are not assigned to manage this tournament.", "danger")
+                        return redirect(url_for("admin.dashboard"))
+                except (ValueError, TypeError):
+                    pass
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
 
 
 def log_admin_activity(action: str, module: str, details: str = ""):
@@ -59,9 +130,29 @@ def create_user_notification(user_id: int, title: str, message: str, notif_type:
 
 def get_unread_notification_count(user_id: int) -> int:
     """Gets count of unread notifications for the user."""
+    if not user_id:
+        return 0
     res = query_db(
         "SELECT COUNT(id) as count FROM notifications WHERE user_id = %s AND is_read = 0",
         (user_id,),
         one=True
     )
     return res["count"] if res else 0
+
+
+def strip_room_credentials(records):
+    """Remove room_id and room_password from records before sending to public templates."""
+    if not records:
+        return records
+    if isinstance(records, dict):
+        records = dict(records)
+        records.pop("room_id", None)
+        records.pop("room_password", None)
+        return records
+    result = []
+    for r in records:
+        row = dict(r)
+        row.pop("room_id", None)
+        row.pop("room_password", None)
+        result.append(row)
+    return result

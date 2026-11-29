@@ -1,65 +1,99 @@
 /* ==========================================================================
    ArenaX — Professional Animations & Transitions
+   Respects prefers-reduced-motion
    ========================================================================== */
 
-@keyframes pulse-subtle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
-}
+/* ── Keyframes ── */
+@keyframes spin          { to { transform: rotate(360deg); } }
+@keyframes pulse-subtle  { 0%,100% { opacity:1; } 50% { opacity:.55; } }
+@keyframes float-subtle  { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+@keyframes fade-in       { from { opacity:0; } to { opacity:1; } }
+@keyframes slide-up      { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slide-in-right{ from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+@keyframes scale-in      { from { opacity:0; transform:scale(.96); } to { opacity:1; transform:scale(1); } }
+@keyframes shimmer       { 0% { background-position:-200% 0; } 100% { background-position:200% 0; } }
 
-@keyframes float-subtle {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-3px); }
-}
+/* ── Animation utility classes ── */
+.float-anim          { animation: float-subtle 4s ease-in-out infinite; }
+.animate-pulse-subtle{ animation: pulse-subtle 2s ease-in-out infinite; }
+.fade-in             { animation: fade-in  .4s ease both; }
+.fade-in-up          { animation: slide-up .45s ease both; }
+.slide-in-right      { animation: slide-in-right .4s ease both; }
+.scale-in            { animation: scale-in .35s ease both; }
 
-.float-anim {
-  animation: float-subtle 4s ease-in-out infinite;
-}
+/* Staggered section animations */
+.section-animate { opacity: 0; }
+.section-animate.is-visible { animation: slide-up .5s ease forwards; }
 
-.animate-pulse-subtle {
-  animation: pulse-subtle 2s infinite ease-in-out;
-}
+/* Delay utilities */
+.anim-delay-100 { animation-delay: .1s; }
+.anim-delay-200 { animation-delay: .2s; }
+.anim-delay-300 { animation-delay: .3s; }
+.anim-delay-400 { animation-delay: .4s; }
+.anim-delay-500 { animation-delay: .5s; }
 
-/* Page Preloader */
+/* ── Page Preloader ── */
 #page-preloader {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   background: var(--bg-primary);
   z-index: 99999;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
+  transition: opacity .35s ease, visibility .35s ease;
 }
-
 #page-preloader.fade-out {
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
 }
 
+/* Spinner */
 .cyber-spinner {
-  width: 40px;
-  height: 40px;
+  width: 42px; height: 42px;
   border: 3px solid var(--border-subtle);
-  border-top: 3px solid var(--accent-primary);
+  border-top-color: var(--accent-primary);
   border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  animation: spin .85s linear infinite;
 }
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
 .loader-text {
   font-family: var(--font-display);
-  font-size: 0.85rem;
-  letter-spacing: 2px;
-  color: var(--text-secondary);
+  font-size: .8rem;
+  letter-spacing: 3px;
+  color: var(--text-muted);
   margin-top: 1rem;
   text-transform: uppercase;
+}
+
+/* Card hover micro-animations */
+.glass-panel { transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base); }
+
+/* Button press feedback */
+.btn-primary:active,
+.btn-cyber-cyan:active,
+.btn-outline:active,
+.btn-cyber-outline:active,
+.btn-cyber-purple:active { transform: translateY(1px) !important; }
+
+/* Smooth image zoom on game cards */
+.game-cover-placeholder { overflow: hidden; }
+.game-cover-placeholder img { transition: transform .5s cubic-bezier(.25,.46,.45,.94); }
+.game-cover-card:hover .game-cover-placeholder img { transform: scale(1.07); }
+
+/* Theme switch transition */
+html { transition: background-color var(--transition-base); }
+
+/* ── Respect prefers-reduced-motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration:         .01ms !important;
+    animation-iteration-count:  1     !important;
+    transition-duration:        .01ms !important;
+    scroll-behavior:            auto  !important;
+  }
+  .game-cover-placeholder img { transition: none !important; }
 }

@@ -1,0 +1,595 @@
+/* ==========================================================================
+   ArenaX — Dark / Light Mode Comprehensive Visibility Fixes (Update 5.0)
+   Ensures all text, inputs, tables, modals, badges, and components
+   are readable in BOTH dark and light modes without breaking the
+   cyberpunk glassmorphism identity.
+   ========================================================================== */
+
+/* ──────────────────────────────────────────────
+   1. BOOTSTRAP form-control / form-select OVERRIDES
+   Ensures inputs without .cyber-input still look correct.
+   ────────────────────────────────────────────── */
+.form-control:not(.cyber-input),
+.form-select:not(.cyber-select) {
+  background-color: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-medium) !important;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.form-control:not(.cyber-input):focus,
+.form-select:not(.cyber-select):focus {
+  background-color: var(--bg-hover) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 3px rgba(59,130,246,.15) !important;
+  outline: none !important;
+}
+.form-control:not(.cyber-input)::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 1 !important;
+}
+[data-theme="light"] .form-control:not(.cyber-input),
+[data-theme="light"] .form-select:not(.cyber-select) {
+  background-color: #F9FAFB !important;
+  color: #111827 !important;
+  border-color: #D1D5DB !important;
+}
+[data-theme="light"] .form-control:not(.cyber-input):focus,
+[data-theme="light"] .form-select:not(.cyber-select):focus {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  border-color: var(--accent-primary) !important;
+}
+[data-theme="light"] .form-control:not(.cyber-input)::placeholder {
+  color: #9CA3AF !important;
+}
+
+/* ──────────────────────────────────────────────
+   2. text-dim UTILITY (used in leaderboard but never defined)
+   ────────────────────────────────────────────── */
+.text-dim { color: var(--text-muted) !important; }
+
+/* ──────────────────────────────────────────────
+   3. LEADERBOARD TABLE STYLES
+   ────────────────────────────────────────────── */
+.leaderboard-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--text-primary);
+}
+.leaderboard-table thead th {
+  background: var(--bg-elevated);
+  color: var(--color-cyan);
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  padding: .85rem 1rem;
+  border-bottom: 2px solid var(--border-subtle);
+}
+.leaderboard-table tbody td {
+  padding: .75rem 1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+.leaderboard-table tbody tr:hover td {
+  background: var(--bg-hover);
+}
+[data-theme="light"] .leaderboard-table thead th {
+  background: #F3F4F6;
+  color: #0891B2;
+  border-color: #E5E7EB;
+}
+[data-theme="light"] .leaderboard-table tbody td {
+  background: #FFFFFF;
+  color: #111827;
+  border-color: #E5E7EB;
+}
+
+/* Rank badges */
+.rank-badge {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: .95rem;
+  padding: .3rem .7rem;
+  border-radius: var(--radius-sm);
+  display: inline-block;
+  min-width: 42px;
+  text-align: center;
+}
+.rank-1 {
+  background: rgba(255,215,0,.2);
+  color: #FFD700;
+  border: 1px solid rgba(255,215,0,.5);
+  text-shadow: 0 0 8px rgba(255,215,0,.3);
+}
+.rank-2 {
+  background: rgba(192,192,192,.15);
+  color: #C0C0C0;
+  border: 1px solid rgba(192,192,192,.4);
+}
+.rank-3 {
+  background: rgba(205,127,50,.15);
+  color: #CD7F32;
+  border: 1px solid rgba(205,127,50,.4);
+}
+.rank-other {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+[data-theme="light"] .rank-1 {
+  background: rgba(180,140,0,.12);
+  color: #92400E;
+  border-color: rgba(180,140,0,.35);
+  text-shadow: none;
+}
+[data-theme="light"] .rank-2 {
+  background: rgba(100,100,100,.1);
+  color: #4B5563;
+  border-color: rgba(100,100,100,.3);
+}
+[data-theme="light"] .rank-3 {
+  background: rgba(180,100,30,.1);
+  color: #9A3412;
+  border-color: rgba(180,100,30,.3);
+}
+[data-theme="light"] .rank-other {
+  background: #F3F4F6;
+  color: #6B7280;
+  border-color: #E5E7EB;
+}
+
+/* Total points badge */
+.total-points-badge {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--accent-success);
+}
+[data-theme="light"] .total-points-badge {
+  color: #059669;
+}
+
+/* Player stats in modal */
+.player-name { color: var(--text-primary); font-weight: 600; }
+.kills-val   { color: var(--color-cyan); font-weight: 700; }
+.damage-val  { color: var(--color-pink); font-weight: 600; }
+[data-theme="light"] .player-name { color: #111827; }
+[data-theme="light"] .kills-val   { color: #0891B2; }
+[data-theme="light"] .damage-val  { color: #DB2777; }
+
+/* ──────────────────────────────────────────────
+   4. BOOTSTRAP btn-outline-secondary (used in leaderboard match filter)
+   ────────────────────────────────────────────── */
+.btn-outline-secondary {
+  color: var(--text-secondary) !important;
+  border-color: var(--border-medium) !important;
+  background: transparent !important;
+}
+.btn-outline-secondary:hover {
+  color: var(--text-primary) !important;
+  background: var(--bg-elevated) !important;
+  border-color: var(--border-focus) !important;
+}
+[data-theme="light"] .btn-outline-secondary {
+  color: #4B5563 !important;
+  border-color: #D1D5DB !important;
+}
+[data-theme="light"] .btn-outline-secondary:hover {
+  color: #111827 !important;
+  background: #F3F4F6 !important;
+  border-color: #9CA3AF !important;
+}
+
+/* ──────────────────────────────────────────────
+   5. BOOTSTRAP btn-outline-danger (news like button)
+   ────────────────────────────────────────────── */
+.btn-outline-danger {
+  border-color: var(--color-pink) !important;
+}
+.btn-outline-danger:hover {
+  background: rgba(236,72,153,.12) !important;
+  color: var(--color-pink) !important;
+  border-color: var(--color-pink) !important;
+}
+
+/* ──────────────────────────────────────────────
+   6. PAGINATION
+   ────────────────────────────────────────────── */
+.page-link {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
+}
+.page-link:hover {
+  background: var(--bg-hover) !important;
+  color: var(--accent-primary) !important;
+}
+.page-item.active .page-link {
+  background: var(--accent-primary) !important;
+  border-color: var(--accent-primary) !important;
+  color: #FFFFFF !important;
+}
+.page-item.disabled .page-link {
+  background: var(--bg-elevated) !important;
+  color: var(--text-muted) !important;
+  border-color: var(--border-subtle) !important;
+}
+[data-theme="light"] .page-link {
+  background: #FFFFFF !important;
+  color: #374151 !important;
+  border-color: #E5E7EB !important;
+}
+[data-theme="light"] .page-link:hover {
+  background: #F3F4F6 !important;
+  color: #2563EB !important;
+}
+
+/* ──────────────────────────────────────────────
+   7. ACCORDION (FAQ page)
+   ────────────────────────────────────────────── */
+.accordion-item {
+  background: var(--bg-card) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+.accordion-button {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-ui);
+  font-weight: 600;
+}
+.accordion-button:not(.collapsed) {
+  background: var(--bg-elevated) !important;
+  color: var(--accent-primary) !important;
+  box-shadow: none !important;
+}
+.accordion-button::after {
+  filter: var(--accordion-btn-filter, none);
+}
+[data-theme="dark"] .accordion-button::after {
+  filter: invert(1) brightness(.8);
+}
+.accordion-body {
+  background: var(--bg-card) !important;
+  color: var(--text-secondary) !important;
+}
+[data-theme="light"] .accordion-item {
+  background: #FFFFFF !important;
+  border-color: #E5E7EB !important;
+}
+[data-theme="light"] .accordion-button {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+}
+[data-theme="light"] .accordion-button:not(.collapsed) {
+  background: #F3F4F6 !important;
+  color: #2563EB !important;
+}
+[data-theme="light"] .accordion-button::after {
+  filter: none;
+}
+
+/* ──────────────────────────────────────────────
+   8. CARD components
+   ────────────────────────────────────────────── */
+.card {
+  background: var(--bg-card) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+.card-header {
+  background: var(--bg-elevated) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+.card-body { color: var(--text-primary) !important; }
+.card-footer {
+  background: var(--bg-elevated) !important;
+  border-color: var(--border-subtle) !important;
+}
+[data-theme="light"] .card {
+  background: #FFFFFF !important;
+  border-color: #E5E7EB !important;
+  color: #111827 !important;
+}
+[data-theme="light"] .card-header {
+  background: #F9FAFB !important;
+  border-color: #E5E7EB !important;
+  color: #111827 !important;
+}
+
+/* ──────────────────────────────────────────────
+   9. MODAL-TITLE visibility in both themes
+   ────────────────────────────────────────────── */
+.modal-title {
+  color: var(--text-primary) !important;
+  font-family: var(--font-display);
+}
+[data-theme="light"] .modal-title {
+  color: #111827 !important;
+}
+
+/* ──────────────────────────────────────────────
+   10. ADMIN FLASH MESSAGES — remove hardcoded text-white
+       Alerts already have proper accent colors from style.css
+   ────────────────────────────────────────────── */
+.alert.text-white {
+  color: inherit !important;
+}
+
+/* ──────────────────────────────────────────────
+   11. SCROLLBAR for dark/light mode
+   ────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb {
+  background: var(--border-medium);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--border-focus); }
+[data-theme="light"] ::-webkit-scrollbar-track { background: #F5F6FA; }
+[data-theme="light"] ::-webkit-scrollbar-thumb { background: #CBD5E1; }
+[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+/* ──────────────────────────────────────────────
+   12. ADMIN SIDEBAR — light theme
+   ────────────────────────────────────────────── */
+[data-theme="light"] .admin-sidebar {
+  background: #FFFFFF;
+  border-right-color: #E5E7EB;
+}
+[data-theme="light"] .sidebar-menu li a {
+  color: #4B5563;
+}
+[data-theme="light"] .sidebar-menu li a:hover,
+[data-theme="light"] .sidebar-menu li a.active {
+  color: #111827;
+  background: #F3F4F6;
+}
+
+/* ──────────────────────────────────────────────
+   13. ADMIN TOPBAR — light theme
+   ────────────────────────────────────────────── */
+[data-theme="light"] .admin-topbar {
+  background: #FFFFFF;
+  border-color: #E5E7EB;
+}
+
+/* ──────────────────────────────────────────────
+   14. BADGE overrides in light mode (Bootstrap bg-dark, etc.)
+   ────────────────────────────────────────────── */
+[data-theme="light"] .badge.bg-dark:not(.btn) {
+  background-color: #E5E7EB !important;
+  color: #374151 !important;
+}
+[data-theme="light"] .badge.bg-info.text-dark {
+  background: rgba(6,182,212,.12) !important;
+  color: #0E7490 !important;
+}
+[data-theme="light"] .badge.bg-warning.text-dark {
+  background: rgba(245,158,11,.12) !important;
+  color: #92400E !important;
+}
+
+/* ──────────────────────────────────────────────
+   15. TABLE INNER TEXT — ensure Bootstrap table text uses theme
+   ────────────────────────────────────────────── */
+.table td, .table th {
+  color: var(--text-primary) !important;
+}
+.table thead th {
+  color: var(--text-secondary) !important;
+}
+[data-theme="light"] .table td { color: #374151 !important; }
+[data-theme="light"] .table th { color: #6B7280 !important; }
+
+/* ──────────────────────────────────────────────
+   16. TOAST / POPOVER
+   ────────────────────────────────────────────── */
+.toast {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
+}
+.popover {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
+}
+.popover-body { color: var(--text-secondary) !important; }
+.popover-header {
+  background: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+/* ──────────────────────────────────────────────
+   17. TOOLTIP
+   ────────────────────────────────────────────── */
+[data-theme="light"] .tooltip-inner {
+  background-color: #1F2937 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="light"] .tooltip .tooltip-arrow::before {
+  border-top-color: #1F2937 !important;
+}
+
+/* ──────────────────────────────────────────────
+   18. BREADCRUMB
+   ────────────────────────────────────────────── */
+.breadcrumb-item a { color: var(--text-secondary) !important; }
+.breadcrumb-item a:hover { color: var(--accent-primary) !important; }
+.breadcrumb-item.active { color: var(--text-muted) !important; }
+.breadcrumb-item + .breadcrumb-item::before { color: var(--text-muted) !important; }
+
+/* ──────────────────────────────────────────────
+   19. TEXTAREA OVERRIDE (contact, admin news etc.)
+   ────────────────────────────────────────────── */
+textarea.form-control,
+textarea.cyber-input {
+  background: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-medium) !important;
+}
+textarea.form-control:focus,
+textarea.cyber-input:focus {
+  background: var(--bg-hover) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 3px rgba(59,130,246,.15) !important;
+}
+[data-theme="light"] textarea.form-control,
+[data-theme="light"] textarea.cyber-input {
+  background: #F9FAFB !important;
+  color: #111827 !important;
+  border-color: #D1D5DB !important;
+}
+[data-theme="light"] textarea.form-control:focus,
+[data-theme="light"] textarea.cyber-input:focus {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+}
+
+/* ──────────────────────────────────────────────
+   20. LIST-GROUP
+   ────────────────────────────────────────────── */
+.list-group-item {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
+}
+.list-group-item:hover {
+  background: var(--bg-hover) !important;
+}
+[data-theme="light"] .list-group-item {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  border-color: #E5E7EB !important;
+}
+
+/* ──────────────────────────────────────────────
+   21. NAV-TABS / NAV-PILLS (profile, admin settings)
+   ────────────────────────────────────────────── */
+.nav-tabs .nav-link {
+  color: var(--text-secondary) !important;
+}
+.nav-tabs .nav-link.active {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) var(--border-subtle) var(--bg-card) !important;
+}
+.nav-pills .nav-link {
+  color: var(--text-secondary) !important;
+}
+.nav-pills .nav-link.active {
+  background: var(--accent-primary) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="light"] .nav-tabs .nav-link.active {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  border-color: #E5E7EB #E5E7EB #FFFFFF !important;
+}
+
+/* ──────────────────────────────────────────────
+   22. SPINNER
+   ────────────────────────────────────────────── */
+.spinner-border.text-cyan { color: var(--color-cyan) !important; }
+[data-theme="light"] .spinner-border.text-cyan { color: #0891B2 !important; }
+
+/* ──────────────────────────────────────────────
+   23. PROGRESS BAR
+   ────────────────────────────────────────────── */
+.progress {
+  background-color: var(--bg-elevated) !important;
+}
+[data-theme="light"] .progress {
+  background-color: #E5E7EB !important;
+}
+
+/* ──────────────────────────────────────────────
+   24. HR / DIVIDER
+   ────────────────────────────────────────────── */
+hr { border-color: var(--border-subtle) !important; opacity: 1; }
+
+/* ──────────────────────────────────────────────
+   25. ANCHOR / LINK COLOR
+   ────────────────────────────────────────────── */
+a:not(.btn):not(.nav-link):not(.dropdown-item):not(.navbar-brand):not(.ax-brand) {
+  color: var(--accent-primary);
+}
+a:not(.btn):not(.nav-link):not(.dropdown-item):not(.navbar-brand):not(.ax-brand):hover {
+  color: var(--accent-secondary);
+}
+
+/* ──────────────────────────────────────────────
+   26. ADMIN table-bordered fix
+   ────────────────────────────────────────────── */
+.table-bordered > :not(caption) > * > * {
+  border-color: var(--border-subtle) !important;
+}
+[data-theme="light"] .table-bordered > :not(caption) > * > * {
+  border-color: #E5E7EB !important;
+}
+
+/* ──────────────────────────────────────────────
+   27. DROPDOWN-MENU-DARK override for light mode
+   ────────────────────────────────────────────── */
+[data-theme="light"] .dropdown-menu-dark {
+  background-color: #FFFFFF !important;
+  border-color: #E5E7EB !important;
+  box-shadow: 0 10px 25px rgba(0,0,0,.1) !important;
+}
+[data-theme="light"] .dropdown-menu-dark .dropdown-item {
+  color: #374151 !important;
+}
+[data-theme="light"] .dropdown-menu-dark .dropdown-item:hover {
+  background-color: #F3F4F6 !important;
+  color: #111827 !important;
+}
+[data-theme="light"] .dropdown-menu-dark .dropdown-header {
+  color: #6B7280 !important;
+}
+
+/* ──────────────────────────────────────────────
+   28. ANIMATE PULSE (leaderboard live indicator)
+   ────────────────────────────────────────────── */
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .4; }
+}
+.animate-pulse { animation: pulse-subtle 2s ease-in-out infinite; }
+
+/* ──────────────────────────────────────────────
+   29. OFFCANVAS (mobile nav)
+   ────────────────────────────────────────────── */
+.offcanvas {
+  background-color: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+}
+.offcanvas-header {
+  border-bottom: 1px solid var(--border-subtle);
+}
+[data-theme="light"] .offcanvas {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+}
+
+/* ──────────────────────────────────────────────
+   30. EMPTY STATE fix — ensure text remains visible
+   ────────────────────────────────────────────── */
+.glass-panel h5,
+.glass-panel h4,
+.glass-panel h3,
+.glass-panel h2 {
+  color: var(--text-primary);
+}
+.glass-panel p {
+  color: var(--text-secondary);
+}

@@ -3,15 +3,17 @@
   <div class="container">
     <div class="row g-4 pb-4">
       <div class="col-lg-4 col-md-6">
-        <h4 class="brand-font mb-2"><span>ARENA</span><span class="text-pink">X</span></h4>
-        <p class="text-muted small">
-          The next-generation competitive esports tournament management portal. Real-time point calculations, automated OCR score extraction, and high-octane battlegrounds.
+        <h4 class="brand-font mb-2" style="color:var(--text-primary);">
+          <span>ARENA</span><span style="color:var(--accent-primary);">X</span>
+        </h4>
+        <p style="color:var(--text-muted); font-size:.875rem;">
+          The next-generation competitive esports tournament management portal. Real-time point calculations, automated match rooms, and high-octane battlegrounds.
         </p>
         <div class="d-flex gap-3 mt-3">
-          <a href="#" class="text-cyan fs-5"><i class="bi bi-discord"></i></a>
-          <a href="#" class="text-pink fs-5"><i class="bi bi-instagram"></i></a>
-          <a href="#" class="text-danger fs-5"><i class="bi bi-youtube"></i></a>
-          <a href="#" class="text-purple fs-5"><i class="bi bi-twitter-x"></i></a>
+          <a href="#" class="fs-5" style="color:var(--color-cyan);"><i class="bi bi-discord"></i></a>
+          <a href="#" class="fs-5" style="color:var(--color-pink);"><i class="bi bi-instagram"></i></a>
+          <a href="#" class="fs-5" style="color:var(--accent-danger);"><i class="bi bi-youtube"></i></a>
+          <a href="#" class="fs-5" style="color:var(--color-purple);"><i class="bi bi-twitter-x"></i></a>
         </div>
       </div>
 
@@ -22,39 +24,36 @@
           <li><a href="{{ url_for('tournament.tournament_list') }}">Tournaments</a></li>
           <li><a href="{{ url_for('leaderboard.live_leaderboard') }}">Live Standings</a></li>
           <li><a href="{{ url_for('latest_news') }}">Announcements</a></li>
-          <li><a href="{{ url_for('faq_page') }}">FAQs & Rules</a></li>
+          <li><a href="{{ url_for('faq_page') }}">FAQs &amp; Rules</a></li>
         </ul>
       </div>
 
       <div class="col-lg-3 col-md-6 col-6">
         <h5>Supported Games</h5>
-        <ul class="list-unstyled d-flex flex-column gap-2 small text-muted">
-          <li><i class="bi bi-crosshair text-cyan me-1"></i> Battlegrounds Mobile India</li>
-          <li><i class="bi bi-shield-shaded text-pink me-1"></i> Valorant Mumbai Server</li>
-          <li><i class="bi bi-fire text-yellow me-1"></i> Free Fire MAX</li>
-          <li><i class="bi bi-bullseye text-purple me-1"></i> Call of Duty: Mobile</li>
+        <ul class="list-unstyled d-flex flex-column gap-2 small">
+          <li style="color:var(--text-secondary);"><i class="bi bi-crosshair me-1" style="color:var(--color-cyan);"></i> Battlegrounds Mobile India (BGMI)</li>
+          <li style="color:var(--text-secondary);"><i class="bi bi-fire me-1" style="color:var(--game-freefire);"></i> Free Fire MAX</li>
+          <li style="color:var(--text-secondary);"><i class="bi bi-bullseye me-1" style="color:var(--color-purple);"></i> Call of Duty: Mobile</li>
         </ul>
       </div>
 
       <div class="col-lg-3 col-md-6">
-        <h5>Support & Legal</h5>
+        <h5>Support &amp; Legal</h5>
         <ul class="list-unstyled d-flex flex-column gap-2 small">
           <li><a href="{{ url_for('about_page') }}">About ArenaX</a></li>
           <li><a href="{{ url_for('contact_page') }}">Contact Support</a></li>
           <li><a href="{{ url_for('privacy_page') }}">Privacy Policy</a></li>
           <li><a href="{{ url_for('terms_page') }}">Terms of Service</a></li>
-          <li><a href="{{ url_for('admin.admin_login') }}" class="text-cyan"><i class="bi bi-shield-lock me-1"></i>Admin Portal</a></li>
+          <li><a href="{{ url_for('admin.admin_login') }}" style="color:var(--color-cyan) !important;"><i class="bi bi-shield-lock me-1"></i>Admin Portal</a></li>
         </ul>
       </div>
     </div>
 
-    <hr class="border-secondary opacity-25">
+    <hr style="border-color:var(--border-subtle); opacity:.5;">
 
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center py-2 small text-muted">
-      <div>&copy; 2026 <strong>ArenaX Esports</strong>. All rights reserved. MSCIT Project.</div>
-      <div class="mt-2 mt-md-0">
-        <span>Powered by Python Flask &bull; MariaDB &bull; EasyOCR</span>
-      </div>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center py-2 small" style="color:var(--text-muted);">
+      <div>&copy; 2026 <strong style="color:var(--text-secondary);">ArenaX Esports</strong>. All rights reserved.</div>
+      <div class="mt-2 mt-md-0">Powered by Python Flask &bull; MariaDB &bull; EasyOCR</div>
     </div>
   </div>
 </footer>

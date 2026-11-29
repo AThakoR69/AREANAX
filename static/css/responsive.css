@@ -1,140 +1,154 @@
 /* ==========================================================================
-   ArenaX — Professional Responsive Layout & Mobile Breakpoints
+   ArenaX — Responsive Layout & Mobile Breakpoints
    ========================================================================== */
 
-@media (max-width: 991.98px) {
-  .admin-wrapper {
-    flex-direction: column;
-  }
-  
+/* ── Small Laptops & Netbooks (1024px to 1366px, e.g. 1366x768, 1280x720) ── */
+@media (min-width: 992px) and (max-width: 1366px) {
   .admin-sidebar {
-    width: 100%;
-    border-right: none;
-    border-bottom: 1px solid var(--border-subtle);
-    padding: 1rem;
+    width: 220px !important;
   }
-  
-  .sidebar-menu {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding: 0.75rem 0;
+  .admin-content {
+    padding: 1.25rem !important;
+    max-width: calc(100vw - 220px);
   }
-  
-  .sidebar-menu li a {
-    padding: 0.5rem 0.875rem;
-    font-size: 0.875rem;
-    border-radius: var(--radius-sm);
-    border-left: none !important;
+  .admin-topbar {
+    padding: 0.75rem 1rem !important;
+    margin-bottom: 1rem !important;
   }
-
-  .stat-number {
-    font-size: 1.75rem;
-  }
-  
-  .lobby-capacity-display {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  
-  .capacity-card {
-    min-width: 100% !important;
-  }
-}
-
-@media (max-width: 767.98px) {
-  .ax-brand {
-    font-size: 1.25rem;
-  }
-  
-  .leaderboard-table thead {
-    display: none;
-  }
-  
-  .leaderboard-table tbody tr {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 1rem;
-    padding: 0.75rem;
-    background: var(--bg-card);
-    border-radius: var(--radius-md);
-  }
-  
-  .leaderboard-table tbody tr td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border: none !important;
-    padding: 0.5rem 0.75rem;
-  }
-  
-  .hero-title {
-    font-size: 1.75rem !important;
-  }
-  
-  .game-icon-card {
-    width: 40px;
-    height: 40px;
-  }
-  
-  .hero-section {
-    padding: 3rem 0 2rem;
-  }
-  
-  .clock-widget {
-    display: none !important;
-  }
-}
-
-@media (max-width: 576px) {
-  .hero-title {
-    font-size: 1.5rem !important;
-  }
-  
-  .stat-number {
-    font-size: 1.5rem;
-  }
-  
-  .game-cover-placeholder {
-    height: 140px !important;
-  }
-  
-  .game-cover-placeholder img {
-    width: 60px !important;
-    height: 60px !important;
-  }
-  
-  .btn-primary, .btn-secondary, .btn-outline {
-    padding: 0.625rem 1.25rem;
-    font-size: 0.85rem;
-  }
-  
-  .lobby-capacity-display .row {
-    flex-direction: column;
-  }
-  
-  .capacity-card {
-    min-width: 100% !important;
-    margin-bottom: 0.5rem;
-  }
-}
-
-@media (max-width: 375px) {
-  .ax-brand {
-    font-size: 1.1rem;
-  }
-  
-  .hero-title {
-    font-size: 1.25rem !important;
-  }
-  
-  .nav-link {
-    padding: 0.5rem 0.75rem !important;
+  .admin-table th, .admin-table td {
+    padding: 0.5rem 0.65rem !important;
     font-size: 0.85rem !important;
   }
-  
-  .btn-primary, .btn-secondary, .btn-outline {
-    width: 100%;
-    margin-bottom: 0.5rem;
+  .stat-card {
+    padding: 1rem !important;
+  }
+  .stat-number {
+    font-size: 1.6rem !important;
+  }
+  .table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .container, .container-fluid {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+  .modal-dialog {
+    max-width: 90% !important;
+    margin: 1.75rem auto !important;
+  }
+  .glass-panel {
+    padding: 1.25rem !important;
+  }
+  .hero-title {
+    font-size: 2.2rem !important;
+  }
+  .clock-widget {
+    font-size: 0.8rem !important;
+    padding: 0.35rem 0.75rem !important;
+  }
+}
+
+/* ── Table Horizontal Scroll Wrappers on all screens ── */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── ≤991px (Tablet) ── */
+@media (max-width: 991.98px) {
+  .admin-wrapper    { flex-direction: column; }
+  .admin-sidebar    { width:100%; border-right:none; border-bottom:1px solid var(--border-subtle); padding:1rem; }
+  .sidebar-menu     { display:flex; flex-wrap:wrap; gap:.5rem; padding:.75rem 0; }
+  .sidebar-menu li a{ padding:.5rem .875rem; font-size:.875rem; border-radius:var(--radius-sm); border-left:none !important; }
+  .stat-number      { font-size: 1.75rem; }
+  .lobby-capacity-display { flex-direction: column; gap: .5rem; }
+  .capacity-card    { min-width: 100% !important; }
+}
+
+/* ── ≤767px (Phablet/Large Phone) ── */
+@media (max-width: 767.98px) {
+  .ax-brand { font-size: 1.25rem; }
+
+  .leaderboard-table thead { display: none; }
+  .leaderboard-table tbody tr {
+    display: flex; flex-direction: column;
+    margin-bottom: 1rem; padding: .75rem;
+    background: var(--bg-card); border-radius: var(--radius-md);
+  }
+  .leaderboard-table tbody tr td {
+    display: flex; justify-content: space-between;
+    align-items: center; border: none !important; padding: .5rem .75rem;
+  }
+
+  .hero-title  { font-size: 1.8rem !important; }
+  .hero-section{ padding: 3rem 0 2rem; }
+  .clock-widget{ display: none !important; }
+  .game-icon-card { width: 40px; height: 40px; }
+
+  /* Game cover — full natural height on mobile, no shrinking */
+  .game-cover-placeholder {
+    height: 180px;
+    aspect-ratio: unset;
+  }
+  .game-cover-placeholder img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+}
+
+/* ── ≤576px (Phone) ── */
+@media (max-width: 576px) {
+  .hero-title { font-size: 1.5rem !important; }
+  .stat-number{ font-size: 1.5rem; }
+
+  .game-cover-placeholder { height: 160px; }
+  .game-cover-placeholder img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  .btn-primary, .btn-secondary, .btn-outline,
+  .btn-cyber-cyan, .btn-cyber-outline {
+    padding: .625rem 1.25rem;
+    font-size: .82rem;
+  }
+
+  .lobby-capacity-display .row { flex-direction: column; }
+  .capacity-card { min-width: 100% !important; margin-bottom: .5rem; }
+
+  .glass-panel { border-radius: var(--radius-md); }
+}
+
+/* ── ≤375px (Small Phone) ── */
+@media (max-width: 375px) {
+  .ax-brand   { font-size: 1.1rem; }
+  .hero-title { font-size: 1.25rem !important; }
+  .nav-link   { padding: .45rem .75rem !important; font-size: .82rem !important; }
+  .btn-primary, .btn-outline {
+    width: 100%; margin-bottom: .5rem;
+    justify-content: center;
+  }
+}
+
+/* ── Collapsed navbar in light mode ── */
+@media (max-width: 991.98px) {
+  [data-theme="light"] .navbar-collapse {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: .75rem;
+    margin-top: .5rem;
+    box-shadow: var(--shadow-md);
+  }
+  [data-theme="dark"] .navbar-collapse {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: .75rem;
+    margin-top: .5rem;
   }
 }

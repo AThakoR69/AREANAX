@@ -26,9 +26,576 @@ def init_db_pool():
             autocommit=False
         )
         app_logger.info("MySQL connection pool initialized successfully.")
+        ensure_database_schema()
     except Error as e:
         error_logger.error(f"Error initializing MySQL connection pool: {e}")
         _db_pool = None
+
+
+def ensure_database_schema():
+    """
+    Safely verifies and applies any missing columns or tables needed for
+    Google OAuth, Match Room Email Scheduling, and Live Leaderboards.
+    Runs idempotently on application startup.
+    """
+    try:
+        conn = get_raw_connection()
+        cursor = conn.cursor()
+
+        cursor.execute(
+            "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = %s",
+            (Config.MYSQL_DATABASE,)
+        )
+        existing_cols = {(row[0].lower(), row[1].lower()) for row in cursor.fetchall()}
+
+        cursor.execute(
+            "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = %s",
+            (Config.MYSQL_DATABASE,)
+        )
+        existing_tables = {row[0].lower() for row in cursor.fetchall()}
+
+        def column_exists(table, column):
+            return (table.lower(), column.lower()) in existing_cols
+
+        def table_exists(table):
+            return table.lower() in existing_tables
+
+        # 1. users: make password_hash nullable
+        try:
+            cursor.execute("ALTER TABLE users MODIFY COLUMN password_hash VARCHAR(255) NULL")
+            conn.commit()
+        except Exception:
+            pass
+
+        # 2. users: auth_provider
+        if not column_exists("users", "auth_provider"):
+            try:
+                cursor.execute("ALTER TABLE users ADD COLUMN auth_provider ENUM('local', 'google') DEFAULT 'local' AFTER password_hash")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add auth_provider: {e}")
+
+        # 3. users: google_id
+        if not column_exists("users", "google_id"):
+            try:
+                cursor.execute("ALTER TABLE users ADD COLUMN google_id VARCHAR(100) NULL AFTER auth_provider")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add google_id: {e}")
+
+        # 4. tournaments: release_lead_minutes
+        if not column_exists("tournaments", "release_lead_minutes"):
+            try:
+                cursor.execute("ALTER TABLE tournaments ADD COLUMN release_lead_minutes INT DEFAULT 15 AFTER room_credentials_sent")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add release_lead_minutes: {e}")
+
+        # 5. tournaments: room_release_status
+        if not column_exists("tournaments", "room_release_status"):
+            try:
+                cursor.execute("ALTER TABLE tournaments ADD COLUMN room_release_status ENUM('Locked', 'Scheduled', 'Released', 'Failed') DEFAULT 'Locked' AFTER release_lead_minutes")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add room_release_status: {e}")
+
+        # 6. tournaments: credentials_released_at
+        if not column_exists("tournaments", "credentials_released_at"):
+            try:
+                cursor.execute("ALTER TABLE tournaments ADD COLUMN credentials_released_at DATETIME NULL AFTER room_release_status")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add credentials_released_at: {e}")
+
+        # 7. tournaments: last_email_status
+        if not column_exists("tournaments", "last_email_status"):
+            try:
+                cursor.execute("ALTER TABLE tournaments ADD COLUMN last_email_status VARCHAR(255) DEFAULT NULL AFTER credentials_released_at")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add last_email_status: {e}")
+
+        # 8. matches: status ENUM update
+        try:
+            cursor.execute("ALTER TABLE matches MODIFY COLUMN status ENUM('Scheduled', 'Registration Open', 'Registration Closed', 'Room Details Released', 'Live', 'Completed', 'Cancelled', 'Result Pending', 'Result Published') DEFAULT 'Scheduled'")
+            conn.commit()
+        except Exception:
+            pass
+
+        # 9. matches: room_id
+        if not column_exists("matches", "room_id"):
+            try:
+                cursor.execute("ALTER TABLE matches ADD COLUMN room_id VARCHAR(100) NULL AFTER map_name")
+                conn.commit()
+            except Exception:
+                pass
+
+        # 10. matches: room_password
+        if not column_exists("matches", "room_password"):
+            try:
+                cursor.execute("ALTER TABLE matches ADD COLUMN room_password VARCHAR(100) NULL AFTER room_id")
+                conn.commit()
+            except Exception:
+                pass
+
+        # 11. matches: start_time
+        if not column_exists("matches", "start_time"):
+            try:
+                cursor.execute("ALTER TABLE matches ADD COLUMN start_time DATETIME NULL AFTER match_time")
+                conn.commit()
+            except Exception:
+                pass
+
+        # 12. matches: end_time
+        if not column_exists("matches", "end_time"):
+            try:
+                cursor.execute("ALTER TABLE matches ADD COLUMN end_time DATETIME NULL AFTER start_time")
+                conn.commit()
+            except Exception:
+                pass
+
+        # 13. email_logs table
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS email_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    tournament_id INT NULL,
+                    match_id INT NULL,
+                    recipient_email VARCHAR(150) NOT NULL,
+                    recipient_name VARCHAR(100) NULL,
+                    team_name VARCHAR(100) NULL,
+                    subject VARCHAR(255) NOT NULL,
+                    status ENUM('Queued', 'Sent', 'Failed') DEFAULT 'Queued',
+                    error_message TEXT NULL,
+                    sent_at DATETIME NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_email_log_tourney (tournament_id),
+                    INDEX idx_email_log_match (match_id),
+                    INDEX idx_email_log_status (status)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not create email_logs table: {e}")
+
+        # Add match_id column if missing (for older migrations)
+        if not column_exists("email_logs", "match_id"):
+            try:
+                cursor.execute("ALTER TABLE email_logs ADD COLUMN match_id INT NULL AFTER tournament_id")
+                cursor.execute("ALTER TABLE email_logs ADD INDEX idx_email_log_match (match_id)")
+                conn.commit()
+                app_logger.info("Added match_id column to email_logs table")
+            except Exception as e:
+                error_logger.warning(f"Could not add match_id column to email_logs: {e}")
+
+        # 14. users: is_verified
+        if not column_exists("users", "is_verified"):
+            try:
+                cursor.execute("ALTER TABLE users ADD COLUMN is_verified TINYINT(1) DEFAULT 1 AFTER status")
+                conn.commit()
+                app_logger.info("Added is_verified column to users table")
+            except Exception as e:
+                error_logger.warning(f"Could not add is_verified column to users: {e}")
+
+        # 15. tournaments: results_finalized, roster_size, release_lead_minutes, room_release_status
+        for col in ["results_finalized", "roster_size", "release_lead_minutes", "room_release_status"]:
+            if not column_exists("tournaments", col):
+                try:
+                    if col == "results_finalized":
+                        cursor.execute("ALTER TABLE tournaments ADD COLUMN results_finalized TINYINT(1) DEFAULT 0 AFTER status")
+                    elif col == "roster_size":
+                        cursor.execute("ALTER TABLE tournaments ADD COLUMN roster_size INT DEFAULT 4 AFTER max_teams")
+                    elif col == "release_lead_minutes":
+                        cursor.execute("ALTER TABLE tournaments ADD COLUMN release_lead_minutes INT DEFAULT 15 AFTER room_password")
+                    elif col == "room_release_status":
+                        cursor.execute("ALTER TABLE tournaments ADD COLUMN room_release_status VARCHAR(50) DEFAULT 'Scheduled' AFTER room_credentials_sent")
+                    conn.commit()
+                    app_logger.info(f"Added {col} column to tournaments table")
+                except Exception as e:
+                    error_logger.warning(f"Could not add {col} column to tournaments: {e}")
+
+        # 16. matches: room_id, room_password, release_lead_minutes, room_release_status, start_time
+        for col in ["room_id", "room_password", "release_lead_minutes", "room_release_status", "start_time"]:
+            if not column_exists("matches", col):
+                try:
+                    if col == "room_id":
+                        cursor.execute("ALTER TABLE matches ADD COLUMN room_id VARCHAR(100) NULL AFTER map_name")
+                    elif col == "room_password":
+                        cursor.execute("ALTER TABLE matches ADD COLUMN room_password VARCHAR(100) NULL AFTER room_id")
+                    elif col == "release_lead_minutes":
+                        cursor.execute("ALTER TABLE matches ADD COLUMN release_lead_minutes INT DEFAULT 15 AFTER room_password")
+                    elif col == "room_release_status":
+                        cursor.execute("ALTER TABLE matches ADD COLUMN room_release_status VARCHAR(50) DEFAULT 'Scheduled' AFTER release_lead_minutes")
+                    elif col == "start_time":
+                        cursor.execute("ALTER TABLE matches ADD COLUMN start_time DATETIME NULL AFTER match_time")
+                    conn.commit()
+                    app_logger.info(f"Added {col} column to matches table")
+                except Exception as e:
+                    error_logger.warning(f"Could not add {col} column to matches: {e}")
+
+        # 17. email_verifications table for OTP
+        if not table_exists("email_verifications"):
+            try:
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS email_verifications (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        email VARCHAR(150) NOT NULL UNIQUE,
+                        name VARCHAR(100) NOT NULL,
+                        password_hash VARCHAR(255) NOT NULL,
+                        contact VARCHAR(20) NULL,
+                        otp_hash VARCHAR(255) NOT NULL,
+                        attempts INT DEFAULT 0,
+                        expires_at DATETIME NOT NULL,
+                        last_sent_at DATETIME NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        INDEX idx_email_verif_expires (expires_at)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                """)
+                conn.commit()
+                app_logger.info("Created email_verifications table")
+            except Exception as e:
+                error_logger.warning(f"Could not create email_verifications table: {e}")
+
+        # 18. player_match_scores table for individual player statistics
+        if not table_exists("player_match_scores"):
+            try:
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS player_match_scores (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        tournament_id INT NOT NULL,
+                        match_id INT NOT NULL,
+                        team_id INT NOT NULL,
+                        player_id INT NULL,
+                        player_name VARCHAR(100) NOT NULL,
+                        in_game_uid VARCHAR(50) NULL,
+                        kills INT DEFAULT 0,
+                        damage INT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        INDEX idx_pms_tournament (tournament_id),
+                        INDEX idx_pms_match (match_id),
+                        INDEX idx_pms_team (team_id),
+                        INDEX idx_pms_uid (in_game_uid)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                """)
+                conn.commit()
+                app_logger.info("Created player_match_scores table")
+            except Exception as e:
+                error_logger.warning(f"Could not create player_match_scores table: {e}")
+            except Exception as e:
+                error_logger.warning(f"Could not add is_verified: {e}")
+
+        # 15. email_verifications table for OTP registration verification
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS email_verifications (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    email VARCHAR(150) NOT NULL UNIQUE,
+                    name VARCHAR(100) NOT NULL,
+                    password_hash VARCHAR(255) NOT NULL,
+                    contact VARCHAR(20) NULL,
+                    otp_hash VARCHAR(255) NOT NULL,
+                    attempts INT DEFAULT 0,
+                    expires_at DATETIME NOT NULL,
+                    last_sent_at DATETIME NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_ev_email (email),
+                    INDEX idx_ev_expires (expires_at)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not create email_verifications table: {e}")
+
+        # 16. team_players: ensure player_role supports Free Fire, BGMI, and CODM roles
+        try:
+            cursor.execute("ALTER TABLE team_players MODIFY COLUMN player_role VARCHAR(50) DEFAULT 'Assaulter'")
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not modify team_players.player_role: {e}")
+
+        # 17. player_match_scores table for individual player statistics & MVP tracking
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS player_match_scores (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    tournament_id INT NOT NULL,
+                    match_id INT NOT NULL,
+                    team_id INT NOT NULL,
+                    player_id INT NULL,
+                    player_name VARCHAR(100) NOT NULL,
+                    in_game_uid VARCHAR(50) NULL,
+                    kills INT NOT NULL DEFAULT 0,
+                    damage INT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE,
+                    FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE,
+                    FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
+                    UNIQUE KEY unique_match_player (match_id, team_id, player_name),
+                    INDEX idx_pms_tourney (tournament_id),
+                    INDEX idx_pms_match (match_id),
+                    INDEX idx_pms_team (team_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not create player_match_scores table: {e}")
+
+        # Missing individual stats stay NULL instead of a fabricated 0.
+        if table_exists("player_match_scores"):
+            try:
+                cursor.execute("ALTER TABLE player_match_scores MODIFY COLUMN kills INT NULL DEFAULT NULL")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not allow NULL player kills: {e}")
+
+        # 18. tournaments: results_finalized (winner/MVP/certificate gate)
+        if not column_exists("tournaments", "results_finalized"):
+            try:
+                cursor.execute("ALTER TABLE tournaments ADD COLUMN results_finalized TINYINT(1) DEFAULT 0 AFTER status")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add results_finalized: {e}")
+
+        # 19. tournaments: roster_size
+        if not column_exists("tournaments", "roster_size"):
+            try:
+                cursor.execute("ALTER TABLE tournaments ADD COLUMN roster_size INT NOT NULL DEFAULT 4 AFTER max_teams")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add roster_size: {e}")
+
+        # 20. matches: credential scheduling columns
+        if not column_exists("matches", "release_lead_minutes"):
+            try:
+                cursor.execute("ALTER TABLE matches ADD COLUMN release_lead_minutes INT DEFAULT 15 AFTER room_password")
+                conn.commit()
+            except Exception:
+                pass
+        if not column_exists("matches", "room_release_status"):
+            try:
+                cursor.execute("ALTER TABLE matches ADD COLUMN room_release_status ENUM('Locked', 'Scheduled', 'Released', 'Failed') DEFAULT 'Locked' AFTER release_lead_minutes")
+                conn.commit()
+            except Exception:
+                pass
+        if not column_exists("matches", "credentials_released_at"):
+            try:
+                cursor.execute("ALTER TABLE matches ADD COLUMN credentials_released_at DATETIME NULL AFTER room_release_status")
+                conn.commit()
+            except Exception:
+                pass
+
+        # 21. winner certificates
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS winner_certificates (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    certificate_uid VARCHAR(64) NOT NULL UNIQUE,
+                    tournament_id INT NOT NULL,
+                    team_id INT NOT NULL,
+                    file_name VARCHAR(255) NOT NULL,
+                    status ENUM('Active', 'Invalid') DEFAULT 'Active',
+                    generated_at DATETIME NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE,
+                    FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
+                    INDEX idx_cert_tourney (tournament_id),
+                    INDEX idx_cert_team (team_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not create winner_certificates table: {e}")
+
+        # 22. user_game_uids (Support up to 3 Game UIDs per user with game association)
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS user_game_uids (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    game VARCHAR(50) NOT NULL,
+                    in_game_uid VARCHAR(50) NOT NULL,
+                    in_game_name VARCHAR(100) NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_user_game (user_id, game),
+                    INDEX idx_user_uid (user_id),
+                    INDEX idx_game_uid (game, in_game_uid),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+            # Auto-migrate legacy user in_game_uid into user_game_uids if not migrated
+            cursor.execute("""
+                INSERT IGNORE INTO user_game_uids (user_id, game, in_game_uid)
+                SELECT id, 'Free Fire', in_game_uid
+                FROM users
+                WHERE in_game_uid IS NOT NULL AND TRIM(in_game_uid) != ''
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not verify user_game_uids table: {e}")
+
+        # 23. admin_tournament_assignments (Super Admin assignment of tournaments to Admins)
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS admin_tournament_assignments (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    admin_id INT NOT NULL,
+                    tournament_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_admin_tournament (admin_id, tournament_id),
+                    INDEX idx_ata_admin (admin_id),
+                    INDEX idx_ata_tournament (tournament_id),
+                    FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE,
+                    FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not verify admin_tournament_assignments table: {e}")
+
+        # 24. admins: status column
+        if not column_exists("admins", "status"):
+            try:
+                cursor.execute("ALTER TABLE admins ADD COLUMN status ENUM('active', 'inactive') DEFAULT 'active' AFTER role")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add status to admins: {e}")
+
+        # 25. news: likes_count, author_name & news_likes table
+        if not column_exists("news", "author_name"):
+            try:
+                cursor.execute("ALTER TABLE news ADD COLUMN author_name VARCHAR(100) DEFAULT 'ArenaX Official Org' AFTER image")
+                conn.commit()
+            except Exception:
+                pass
+        if not column_exists("news", "likes_count"):
+            try:
+                cursor.execute("ALTER TABLE news ADD COLUMN likes_count INT DEFAULT 0 AFTER author_name")
+                conn.commit()
+            except Exception:
+                pass
+
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS news_likes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    news_id INT NOT NULL,
+                    user_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_news_user (news_id, user_id),
+                    INDEX idx_nl_news (news_id),
+                    INDEX idx_nl_user (user_id),
+                    FOREIGN KEY (news_id) REFERENCES news(id) ON DELETE CASCADE,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not verify news_likes table: {e}")
+
+        # 26. admins: can_create_tournaments
+        if not column_exists("admins", "can_create_tournaments"):
+            try:
+                cursor.execute("ALTER TABLE admins ADD COLUMN can_create_tournaments TINYINT(1) DEFAULT 0 AFTER role")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add can_create_tournaments to admins: {e}")
+
+        # 27. admins: allowed_games
+        if not column_exists("admins", "allowed_games"):
+            try:
+                cursor.execute("ALTER TABLE admins ADD COLUMN allowed_games VARCHAR(255) DEFAULT 'BGMI,Free Fire,Call of Duty: Mobile' AFTER can_create_tournaments")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add allowed_games to admins: {e}")
+
+        # 28. leaderboard: wins (Update 6.0)
+        if not column_exists("leaderboard", "wins"):
+            try:
+                cursor.execute("ALTER TABLE leaderboard ADD COLUMN wins INT DEFAULT 0 AFTER matches_played")
+                conn.commit()
+                app_logger.info("Added wins column to leaderboard table")
+            except Exception as e:
+                error_logger.warning(f"Could not add wins to leaderboard: {e}")
+
+        # 29. banned_records table (Update 7.0 - Advanced Ban System)
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS banned_records (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    ban_type ENUM('email', 'uid') NOT NULL,
+                    email VARCHAR(150) DEFAULT NULL,
+                    game VARCHAR(50) DEFAULT NULL,
+                    in_game_uid VARCHAR(50) DEFAULT NULL,
+                    reason TEXT NOT NULL,
+                    banned_by_admin_id INT DEFAULT NULL,
+                    admin_username VARCHAR(100) DEFAULT NULL,
+                    status ENUM('active', 'revoked') DEFAULT 'active',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    revoked_at TIMESTAMP NULL DEFAULT NULL,
+                    revoked_by_admin_id INT DEFAULT NULL,
+                    FOREIGN KEY (banned_by_admin_id) REFERENCES admins(id) ON DELETE SET NULL,
+                    FOREIGN KEY (revoked_by_admin_id) REFERENCES admins(id) ON DELETE SET NULL,
+                    INDEX idx_ban_type (ban_type),
+                    INDEX idx_ban_email (email),
+                    INDEX idx_ban_uid_game (game, in_game_uid),
+                    INDEX idx_ban_status (status)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not verify banned_records table: {e}")
+
+        # 30. team_edit_logs table (Update 7.0 - Registration Editing Audit)
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS team_edit_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    team_id INT NOT NULL,
+                    tournament_id INT NOT NULL,
+                    edited_by_user_id INT DEFAULT NULL,
+                    changes_summary TEXT NOT NULL,
+                    previous_data JSON DEFAULT NULL,
+                    updated_data JSON DEFAULT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
+                    FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE,
+                    FOREIGN KEY (edited_by_user_id) REFERENCES users(id) ON DELETE SET NULL,
+                    INDEX idx_team_edit_team (team_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not verify team_edit_logs table: {e}")
+
+        # 31. teams: updated_at column
+        if not column_exists("teams", "updated_at"):
+            try:
+                cursor.execute("ALTER TABLE teams ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at")
+                conn.commit()
+            except Exception as e:
+                error_logger.warning(f"Could not add updated_at to teams: {e}")
+
+        # 32. game_banners table for Featured Titles cover art management (Super Admin)
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS game_banners (
+                    game_key VARCHAR(64) PRIMARY KEY,
+                    banner_image VARCHAR(255) NOT NULL,
+                    updated_by INT NULL,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            """)
+            conn.commit()
+        except Exception as e:
+            error_logger.warning(f"Could not verify game_banners table: {e}")
+
+        cursor.close()
+        conn.close()
+        app_logger.info("Database schema verification and auto-migration completed successfully.")
+    except Exception as e:
+        error_logger.error(f"Error during schema verification: {e}")
 
 
 def get_raw_connection():
@@ -77,6 +644,7 @@ def get_db_cursor(commit=False, dictionary=True):
             cursor.close()
             conn.close()
         except Exception:
+    
             pass
 
 

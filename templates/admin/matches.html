@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ArenaX Admin — Matches & Schedules</title>
+  <title>ArenaX Admin — Match Schedule & Lifecycle Management</title>
   
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -20,66 +20,370 @@
     <div class="admin-content">
       <div class="admin-topbar">
         <div>
-          <h4 class="brand-font mb-0 text-white">MATCH MANAGEMENT & SCORING</h4>
-          <span class="text-muted small">Configure individual match rounds and map assignments</span>
+          <h4 class="brand-font mb-0 text-white">MATCH OPERATIONS & LIFECYCLE</h4>
+          <span class="text-secondary small">Real-time match schedule tracking, status transitions, and score imports</span>
         </div>
-        <div>
-          <a href="{{ url_for('excel.upload_scores') }}" class="btn btn-cyber-purple btn-sm">
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('excel.upload_scores') }}" class="btn btn-primary btn-sm">
             <i class="bi bi-file-earmark-excel me-1"></i>Import Scores via Excel
+          </a>
+          <a href="{{ url_for('ocr.upload_ocr') }}" class="btn btn-outline btn-sm">
+            <i class="bi bi-camera me-1"></i>OCR Screenshot
           </a>
         </div>
       </div>
 
-      <!-- Tournament Selector -->
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show glass-panel text-white border-{{ category }} mb-4" role="alert">
+              <i class="bi bi-info-circle me-2"></i>{{ message }}
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <!-- Filters Bar -->
       <div class="glass-panel p-3 mb-4">
-        <form method="GET" action="{{ url_for('admin.matches') }}" class="d-flex gap-3 align-items-center">
-          <label class="text-cyan sub-font mb-0">Select Tournament:</label>
-          <select name="tournament_id" class="form-select cyber-select" onchange="this.form.submit()" style="max-width: 400px;">
-            {% for t in tournaments %}
-              <option value="{{ t.id }}" {% if t.id == selected_tourney_id %}selected{% endif %}>{{ t.title }} ({{ t.game }})</option>
-            {% endfor %}
-          </select>
+        <form method="GET" action="{{ url_for('admin.matches') }}" class="row g-2 align-items-center">
+          <!-- Tournament Filter -->
+          <div class="col-md-4">
+            <label class="form-label text-secondary small mb-1">Tournament:</label>
+            <select name="tournament_id" class="form-select cyber-select" onchange="this.form.submit()">
+              <option value="">All Tournaments</option>
+              {% for t in tournaments %}
+                <option value="{{ t.id }}" {% if t.id == selected_tourney_id %}selected{% endif %}>{{ t.title }} ({{ t.game }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Status Filter -->
+          <div class="col-md-3">
+            <label class="form-label text-secondary small mb-1">Match Status:</label>
+            <select name="status" class="form-select cyber-select" onchange="this.form.submit()">
+              <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All Statuses</option>
+              <option value="Today" {% if status_filter == 'Today' %}selected{% endif %}>Today's Matches</option>
+              <option value="Scheduled" {% if status_filter == 'Scheduled' %}selected{% endif %}>Scheduled</option>
+              <option value="Live" {% if status_filter == 'Live' %}selected{% endif %}>Live Now</option>
+              <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+              <option value="Pending Results" {% if status_filter == 'Pending Results' %}selected{% endif %}>Awaiting Results</option>
+              <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
+          </div>
+
+          <!-- Game Filter -->
+          <div class="col-md-3">
+            <label class="form-label text-secondary small mb-1">Game Title:</label>
+            <select name="game" class="form-select cyber-select" onchange="this.form.submit()">
+              <option value="All" {% if game_filter == 'All' %}selected{% endif %}>All Games</option>
+              <option value="BGMI" {% if game_filter == 'BGMI' %}selected{% endif %}>BGMI</option>
+              <option value="Free Fire" {% if game_filter == 'Free Fire' %}selected{% endif %}>Free Fire</option>
+              <option value="Call of Duty: Mobile" {% if game_filter == 'Call of Duty: Mobile' %}selected{% endif %}>Call of Duty</option>
+            </select>
+          </div>
+
+          <div class="col-md-2 d-flex align-items-end pt-3">
+            <a href="{{ url_for('admin.matches') }}" class="btn btn-outline btn-sm w-100">Reset Filters</a>
+          </div>
         </form>
       </div>
 
+      <!-- Match Schedule Table -->
       <div class="glass-panel p-4">
-        <h5 class="brand-font text-white mb-3">Scheduled Match Rounds</h5>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="brand-font text-white mb-0">Match Operations Schedule</h5>
+          <span class="badge bg-secondary">{{ matches|length }} Matches Listed</span>
+        </div>
+
         <div class="table-responsive">
           <table class="admin-table table table-hover align-middle mb-0">
             <thead>
               <tr>
-                <th>Match #</th>
-                <th>Map</th>
+                <th>Match</th>
+                <th>Tournament</th>
+                <th>Game & Map</th>
+                <th>Scheduled Date & Time</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th>Result Status</th>
+                <th class="text-end">Lifecycle Actions</th>
               </tr>
             </thead>
             <tbody>
               {% for m in matches %}
                 <tr>
-                  <td class="fw-bold text-white">Match {{ m.match_number }}</td>
-                  <td><span class="badge bg-dark border border-secondary text-cyan">{{ m.map_name }}</span></td>
+                  <td class="fw-bold text-white">
+                    Round {{ m.match_number }}
+                    <small class="d-block text-secondary">#{{ m.id }}</small>
+                  </td>
                   <td>
-                    <span class="badge {% if m.status == 'Live' %}bg-danger{% elif m.status == 'Completed' %}bg-secondary{% else %}bg-info{% endif %}">
-                      {{ m.status }}
+                    <span class="text-white fw-semibold">{{ m.tournament_title }}</span>
+                  </td>
+                  <td>
+                    <span class="badge bg-secondary bg-opacity-25 text-secondary border border-subtle me-1">{{ m.tournament_game }}</span>
+                    <span class="map-badge">{{ m.map_name }}</span>
+                  </td>
+                  <td class="small">
+                    <span class="text-white">{{ m.match_date }}</span>
+                    <span class="text-secondary d-block">{{ m.match_time }}</span>
+                    {% if m.room_id %}
+                      <span class="badge bg-info bg-opacity-10 text-cyan border border-info border-opacity-25 mt-1 d-inline-block">
+                        <i class="bi bi-key me-1"></i>{{ m.room_release_status or 'Scheduled' }}
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span id="matchStatusBadge_{{ m.id }}">
+                      {% if m.status == 'Live' %}
+                        <span class="badge bg-danger"><i class="bi bi-record-fill me-1 animate-pulse"></i>Live</span>
+                      {% elif m.status == 'Completed' %}
+                        <span class="badge bg-secondary"><i class="bi bi-check-circle me-1"></i>Completed</span>
+                      {% elif m.status == 'Cancelled' %}
+                        <span class="badge bg-dark text-muted">Cancelled</span>
+                      {% else %}
+                        <span class="badge bg-primary">{{ m.status }}</span>
+                      {% endif %}
                     </span>
                   </td>
                   <td>
-                    <a href="{{ url_for('excel.upload_scores', tournament_id=selected_tourney_id) }}" class="btn btn-sm btn-cyber-outline">
-                      <i class="bi bi-upload me-1"></i>Upload Scores
-                    </a>
+                    {% if m.score_count and m.score_count > 0 %}
+                      <span class="badge bg-success"><i class="bi bi-trophy me-1"></i>{{ m.score_count }} Scores Saved</span>
+                    {% else %}
+                      <span class="badge bg-warning bg-opacity-15 text-warning border border-warning border-opacity-25">Pending Import</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <div class="btn-group btn-group-sm">
+                      <!-- Status Update Button triggers Modal -->
+                      <button type="button" class="btn btn-outline btn-sm" data-bs-toggle="modal" data-bs-target="#statusModal{{ m.id }}" title="Change Match Status">
+                        <i class="bi bi-arrow-repeat me-1"></i>Status
+                      </button>
+                      <!-- Room Credentials Button triggers Modal -->
+                      <button type="button" class="btn btn-outline btn-sm" data-bs-toggle="modal" data-bs-target="#roomCredentialsModal{{ m.id }}" title="Set Room Credentials">
+                        <i class="bi bi-key me-1"></i>Room
+                      </button>
+                      <a href="{{ url_for('excel.upload_scores', tournament_id=m.tournament_id) }}" class="btn btn-primary btn-sm" title="Upload Scores">
+                        <i class="bi bi-upload"></i> Scores
+                      </a>
+                      {% if m.score_count and m.score_count > 0 %}
+                      <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteScoreboardModal{{ m.id }}" title="Delete Scoreboard">
+                        <i class="bi bi-trash3-fill me-1"></i>Delete Scores
+                      </button>
+                      {% endif %}
+                    </div>
                   </td>
                 </tr>
               {% else %}
-                <tr><td colspan="4" class="text-center py-4 text-muted">No matches scheduled for this tournament.</td></tr>
+                <tr>
+                  <td colspan="7" class="text-center py-5 text-secondary">
+                    <i class="bi bi-calendar-x display-6 d-block mb-2 text-muted"></i>
+                    No matches found matching the current filter criteria.
+                  </td>
+                </tr>
               {% endfor %}
             </tbody>
+            
           </table>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Match Status Transition Modals Container (placed outside table & glass-panel) -->
+  {% for m in matches %}
+  <div class="modal fade text-start" id="statusModal{{ m.id }}" tabindex="-1" aria-labelledby="statusModalLabel{{ m.id }}" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title brand-font text-white mb-0" id="statusModalLabel{{ m.id }}">
+            <i class="bi bi-arrow-repeat me-1 text-cyan"></i>Transition Match {{ m.match_number }}
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form method="POST" action="{{ url_for('admin.update_match_status', match_id=m.id) }}" onsubmit="submitMatchStatusForm(event, this, {{ m.id }})">
+          <input type="hidden" name="tournament_id" value="{{ selected_tourney_id or m.tournament_id }}">
+          <div class="modal-body">
+            <div class="small text-secondary mb-2">
+              <strong>{{ m.tournament_title }}</strong><br>
+              Map: <span class="text-white">{{ m.map_name }}</span> | Round {{ m.match_number }}
+            </div>
+            <label class="form-label text-cyan sub-font small mb-1">Set New Lifecycle State:</label>
+            <select name="status" class="form-select cyber-select mb-2">
+              <option value="Scheduled" {% if m.status == 'Scheduled' %}selected{% endif %}>Scheduled</option>
+              <option value="Live" {% if m.status == 'Live' %}selected{% endif %}>Live</option>
+              <option value="Completed" {% if m.status == 'Completed' %}selected{% endif %}>Completed</option>
+              <option value="Result Pending" {% if m.status == 'Result Pending' %}selected{% endif %}>Result Pending</option>
+              <option value="Result Published" {% if m.status == 'Result Published' %}selected{% endif %}>Result Published</option>
+              <option value="Cancelled" {% if m.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
+            <small class="text-muted d-block">Updating status immediately updates match tracking for registered squads.</small>
+          </div>
+          <div class="modal-footer d-flex justify-content-between">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2 me-1"></i>Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Credentials Modal -->
+  <div class="modal fade text-start" id="roomCredentialsModal{{ m.id }}" tabindex="-1" aria-labelledby="roomCredentialsLabel{{ m.id }}" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title brand-font text-white mb-0" id="roomCredentialsLabel{{ m.id }}">
+            <i class="bi bi-key me-1 text-cyan"></i>Set Room Credentials - Match {{ m.match_number }}
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form method="POST" action="{{ url_for('admin.update_match_schedule', match_id=m.id) }}" onsubmit="return validateMatchSchedule(this);" data-match-status="{{ m.status }}">
+          <input type="hidden" name="tournament_id" value="{{ selected_tourney_id or m.tournament_id }}">
+          <div class="modal-body">
+            <div class="small text-secondary mb-3">
+              <strong>{{ m.tournament_title }}</strong><br>
+              Game: <span class="text-white">{{ m.tournament_game }}</span> | Round {{ m.match_number }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label text-cyan sub-font small">Map Name *</label>
+              <select name="map_name" class="form-select cyber-select form-control-sm" required>
+                {% if m.tournament_game == 'Free Fire' %}
+                  {% set game_maps = ['Bermuda', 'Purgatory', 'Kalahari', 'Alpine', 'NeXTerra', 'Solara'] %}
+                {% elif m.tournament_game == 'Call of Duty: Mobile' %}
+                  {% set game_maps = ['Nuketown', 'Shipment', 'Crash'] %}
+                {% else %}
+                  {% set game_maps = ['Erangel', 'Miramar', 'Sanhok', 'Vikendi'] %}
+                {% endif %}
+                {% for mp in game_maps %}
+                  <option value="{{ mp }}" {% if m.map_name == mp %}selected{% endif %}>{{ mp }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label text-cyan sub-font small">Room ID *</label>
+              <input type="text" name="room_id" class="form-control cyber-input" placeholder="e.g. AX-BGMI-9921" value="{{ m.room_id or '' }}" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label text-cyan sub-font small">Room Password *</label>
+              <input type="text" name="room_password" class="form-control cyber-input" placeholder="e.g. NEON#2026" value="{{ m.room_password or '' }}" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label text-cyan sub-font small">Match Date & Time</label>
+              <div class="row g-2">
+                <div class="col-6">
+                  <input type="date" name="match_date" class="form-control cyber-input form-control-sm" value="{% if m.match_date %}{{ m.match_date.strftime('%Y-%m-%d') if m.match_date.strftime is defined else m.match_date }}{% endif %}">
+                </div>
+                <div class="col-6">
+                  <input type="time" name="match_time" class="form-control cyber-input form-control-sm" value="{% if m.match_time %}{{ m.match_time.strftime('%H:%M') if m.match_time.strftime is defined else m.match_time }}{% endif %}">
+                </div>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label text-cyan sub-font small">Release Lead Time (minutes before match)</label>
+              <input type="number" name="release_lead_minutes" class="form-control cyber-input form-control-sm" value="{{ m.release_lead_minutes or 15 }}" min="5" max="60">
+            </div>
+            <div class="mb-3">
+              <label class="form-label text-cyan sub-font small">Action</label>
+              <select name="action_type" class="form-select cyber-select form-control-sm">
+                <option value="save">Save & Schedule Auto-Release</option>
+                <option value="send_now">Save & Send Immediately to IGLs</option>
+              </select>
+            </div>
+            <div class="alert alert-info small">
+              <i class="bi bi-info-circle me-1"></i>
+              Credentials will be sent to registered team IGLs. Auto-release will send them {{ m.release_lead_minutes or 15 }} minutes before match time.
+            </div>
+          </div>
+          <div class="modal-footer d-flex justify-content-between">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2 me-1"></i>Save & Send</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Scoreboard Confirmation Modal -->
+  <div class="modal fade text-start" id="deleteScoreboardModal{{ m.id }}" tabindex="-1" aria-labelledby="deleteScoreboardLabel{{ m.id }}" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content glass-panel border border-danger">
+        <div class="modal-header border-bottom border-danger border-opacity-25">
+          <h6 class="modal-title brand-font text-danger mb-0" id="deleteScoreboardLabel{{ m.id }}">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Match Scoreboard
+          </h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form method="POST" action="{{ url_for('admin.delete_match_scoreboard', match_id=m.id) }}">
+          <input type="hidden" name="tournament_id" value="{{ selected_tourney_id or m.tournament_id }}">
+          <div class="modal-body">
+            <div class="mb-3 p-3 bg-dark bg-opacity-50 rounded border border-secondary border-opacity-25">
+              <div class="row g-2 small">
+                <div class="col-sm-4 text-secondary">Tournament:</div>
+                <div class="col-sm-8 text-white fw-bold">{{ m.tournament_title }} ({{ m.tournament_game }})</div>
+                <div class="col-sm-4 text-secondary">Match / Round:</div>
+                <div class="col-sm-8 text-cyan fw-bold">Round {{ m.match_number }} (#{{ m.id }}) &bull; Map: {{ m.map_name }}</div>
+                <div class="col-sm-4 text-secondary">Recorded Scores:</div>
+                <div class="col-sm-8">
+                  <span class="badge bg-danger">{{ m.score_count }} Team Scores Recorded</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="alert alert-danger bg-danger bg-opacity-10 border-danger small mb-3">
+              <div class="d-flex gap-2">
+                <i class="bi bi-shield-slash-fill fs-5 text-danger flex-shrink-0"></i>
+                <div>
+                  <strong>Critical Warning:</strong> This operation will permanently remove all match scores, placement rankings, kill points, and player stats for Round {{ m.match_number }}.
+                  <div class="mt-1 text-secondary">
+                    &bull; The tournament leaderboard will automatically recalculate using remaining valid matches.<br>
+                    &bull; Teams, player rosters, and user accounts will <strong>NOT</strong> be deleted.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="small text-muted mb-0">
+              Are you sure you want to delete this scoreboard? This action cannot be undone.
+            </p>
+          </div>
+          <div class="modal-footer border-top border-secondary border-opacity-25 d-flex justify-content-between">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-danger btn-sm">
+              <i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Scoreboard
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+  <script>
+    function validateMatchSchedule(form) {
+      const status = form.getAttribute('data-match-status');
+      if (status === 'Completed' || status === 'Cancelled') return true;
+      const dateInput = form.querySelector('input[name="match_date"]');
+      const timeInput = form.querySelector('input[name="match_time"]');
+      if (dateInput && timeInput && dateInput.value && timeInput.value) {
+        const selectedDateTime = new Date(`${dateInput.value}T${timeInput.value}`);
+        if (selectedDateTime < new Date()) {
+          alert('Match schedule cannot be in the past. Please select a future date and time.');
+          dateInput.focus();
+          return false;
+        }
+      }
+      return true;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const today = new Date().toISOString().split('T')[0];
+      document.querySelectorAll('input[type="date"][name="match_date"]').forEach(inp => {
+        inp.min = today;
+      });
+    });
+  </script>
 </body>
 </html>

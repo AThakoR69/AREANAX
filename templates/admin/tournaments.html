@@ -23,9 +23,11 @@
           <h4 class="brand-font mb-0 text-white">TOURNAMENT MANAGEMENT</h4>
           <span class="text-muted small">Create, edit, schedule, and broadcast room credentials</span>
         </div>
+        {% if admin_role == 'superadmin' or can_create_tournaments %}
         <a href="{{ url_for('admin.add_tournament') }}" class="btn btn-cyber-cyan btn-sm">
           <i class="bi bi-plus-lg me-1"></i>Create Tournament
         </a>
+        {% endif %}
       </div>
 
       <!-- Flash Messages -->
@@ -71,17 +73,27 @@
                     </span>
                   </td>
                   <td>
-                    {% if t.room_id %}
-                      <span class="badge bg-success" title="ID: {{ t.room_id }}"><i class="bi bi-check-circle me-1"></i>Sent</span>
-                    {% else %}
-                      <span class="badge bg-secondary">Pending</span>
-                    {% endif %}
+                    <span id="roomBadge_{{ t.id }}">
+                      {% if t.room_release_status == 'Released' %}
+                        <span class="badge bg-success" title="ID: {{ t.room_id }}"><i class="bi bi-broadcast me-1"></i>Released</span>
+                      {% elif t.room_release_status == 'Scheduled' %}
+                        <span class="badge bg-primary" title="Releases {{ t.release_lead_minutes or 15 }}m before match"><i class="bi bi-clock-history me-1"></i>Scheduled</span>
+                      {% elif t.room_id %}
+                        <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50">Saved (Locked)</span>
+                      {% else %}
+                        <span class="badge bg-secondary">Unset</span>
+                      {% endif %}
+                    </span>
                   </td>
                   <td class="text-end">
                     <div class="btn-group btn-group-sm">
-                      <!-- Send Credentials Modal Button -->
-                      <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#credModal{{ t.id }}" title="Send Room Credentials Email">
-                        <i class="bi bi-broadcast"></i>
+                      <!-- View Registered Teams -->
+                      <a href="{{ url_for('admin.teams', tournament_id=t.id) }}" class="btn btn-outline-light" title="View &amp; Manage Registered Squads">
+                        <i class="bi bi-people-fill"></i>
+                      </a>
+                      <!-- Room Credentials Modal Button -->
+                      <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#credModal{{ t.id }}" title="Configure Room Credentials & Scheduling">
+                        <i class="bi bi-broadcast me-1"></i>Room
                       </button>
                       <!-- Export Teams Excel -->
                       <a href="{{ url_for('excel.export_teams', tournament_id=t.id) }}" class="btn btn-success" title="Export Teams Excel">
@@ -98,38 +110,11 @@
                         </button>
                       </form>
                     </div>
-
-                    <!-- Room Credentials Modal -->
-                    <div class="modal fade text-start" id="credModal{{ t.id }}" tabindex="-1">
-                      <div class="modal-dialog">
-                        <div class="modal-content bg-dark border-secondary text-white">
-                          <div class="modal-header border-secondary">
-                            <h5 class="modal-title text-cyan brand-font">Dispatch Room Credentials</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                          </div>
-                          <form method="POST" action="{{ url_for('admin.send_credentials', tourney_id=t.id) }}">
-                            <div class="modal-body">
-                              <p class="small text-muted mb-3">
-                                Entering credentials below will update the player dashboards and automatically email the Room ID & Password to all <strong>{{ t.registered_count }}</strong> registered team leaders.
-                              </p>
-                              <div class="mb-3">
-                                <label class="form-label text-cyan sub-font">Room ID *</label>
-                                <input type="text" name="room_id" class="form-control cyber-input" placeholder="e.g. AX-BGMI-9942" value="{{ t.room_id or '' }}" required>
-                              </div>
-                              <div class="mb-3">
-                                <label class="form-label text-cyan sub-font">Room Password *</label>
-                                <input type="text" name="room_password" class="form-control cyber-input" placeholder="e.g. NEON#2026" value="{{ t.room_password or '' }}" required>
-                              </div>
-                            </div>
-                            <div class="modal-footer border-secondary">
-                              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                              <button type="submit" class="btn btn-cyber-cyan btn-sm"><i class="bi bi-send me-1"></i>Broadcast & Email Leaders</button>
-                            </div>
-                          </form>
-                        </div>
-                      </div>
-                    </div>
                   </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="9" class="text-center py-4 text-muted">No tournaments found.</td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -139,6 +124,124 @@
     </div>
   </div>
 
+  <!-- Room Credentials & Scheduling Modals Container (placed outside table & glass-panel to prevent clipping) -->
+  {% for t in tournaments %}
+  <div class="modal fade text-start" id="credModal{{ t.id }}" tabindex="-1" aria-labelledby="credModalLabel{{ t.id }}" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title brand-font text-white mb-0" id="credModalLabel{{ t.id }}">
+            <i class="bi bi-broadcast me-2 text-primary"></i>Room Credentials &amp; Email Scheduling
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form method="POST" action="{{ url_for('admin.send_credentials', tourney_id=t.id) }}" onsubmit="submitCredentialForm(event, this, {{ t.id }})">
+          <div class="modal-body">
+            <!-- Tournament Summary Card -->
+            <div class="p-3 bg-secondary bg-opacity-25 rounded border border-secondary border-opacity-50 mb-3 small">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="text-secondary">Tournament:</span>
+                <span class="text-white fw-bold">{{ t.title }}</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="text-secondary">Game &amp; Category:</span>
+                <span class="badge bg-dark border border-secondary text-cyan">{{ t.game }}</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="text-secondary">Registered Squads:</span>
+                <span class="badge {% if t.registered_count > 0 %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                  {{ t.registered_count }} / {{ t.slots }} Teams
+                </span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="text-secondary">Match Schedule:</span>
+                <span class="text-white">{{ t.match_date }} at {{ t.match_time }}</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="text-secondary">Current Status:</span>
+                <span class="badge {% if t.room_release_status == 'Released' %}bg-success{% elif t.room_release_status == 'Scheduled' %}bg-primary{% elif t.room_id %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                  {{ t.room_release_status or 'Locked' }}
+                </span>
+              </div>
+              {% if t.last_email_status %}
+              <div class="mt-2 pt-2 border-top border-secondary border-opacity-25 text-muted small">
+                <i class="bi bi-info-circle text-cyan me-1"></i>Last Dispatch: {{ t.last_email_status }}
+              </div>
+              {% endif %}
+            </div>
+
+            <!-- Feedback Alert Area -->
+            <div id="credFeedback_{{ t.id }}"></div>
+
+            <!-- Room ID Input with Generator -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label sub-font text-white mb-0">Room ID *</label>
+                <button type="button" class="btn btn-sm btn-link text-cyan text-decoration-none p-0 small" onclick="generateCredentials({{ t.id }}, '{{ t.game }}')">
+                  <i class="bi bi-dice-5 me-1"></i>Generate Random
+                </button>
+              </div>
+              <div class="input-group">
+                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-hash"></i></span>
+                <input type="text" id="roomId_{{ t.id }}" name="room_id" class="form-control cyber-input" placeholder="e.g. AX-{{ t.game[:4]|upper }}-9942 or Custom Lobby ID" value="{{ t.room_id or '' }}" required>
+              </div>
+              <small class="text-muted">Enter the actual Room ID from the game lobby or generate an official ID tag.</small>
+            </div>
+
+            <!-- Room Password Input with Generator & Eye Toggle -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label sub-font text-white mb-0">Room Password / Security Key *</label>
+                <button type="button" class="btn btn-sm btn-link text-cyan text-decoration-none p-0 small" onclick="generateCredentials({{ t.id }}, '{{ t.game }}')">
+                  <i class="bi bi-dice-5 me-1"></i>Generate Random
+                </button>
+              </div>
+              <div class="input-group">
+                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-key"></i></span>
+                <input type="password" id="roomPass_{{ t.id }}" name="room_password" class="form-control cyber-input" placeholder="e.g. ARENA#2026 or Lobby Password" value="{{ t.room_password or '' }}" required>
+                <button type="button" class="btn btn-outline-secondary border-secondary text-secondary" onclick="toggleModalPassword('roomPass_{{ t.id }}', 'passEye_{{ t.id }}')" aria-label="Toggle password visibility">
+                  <i class="bi bi-eye" id="passEye_{{ t.id }}"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Auto-Release Lead Time -->
+            <div class="mb-3">
+              <label class="form-label sub-font text-white">Auto-Release Lead Time (Minutes before match) *</label>
+              <div class="input-group">
+                <input type="number" name="release_lead_minutes" class="form-control cyber-input" min="1" max="180" value="{{ t.release_lead_minutes or 15 }}" required>
+                <span class="input-group-text bg-dark border-secondary text-secondary">minutes prior</span>
+              </div>
+              <small class="text-muted d-block mt-1">Credentials will unlock in player dashboards and be emailed via SMTP to registered team captains at this time.</small>
+            </div>
+
+            <!-- Email Delivery Logs Toggle -->
+            <div class="mt-2 text-end">
+              <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none small p-0" onclick="toggleEmailLogs({{ t.id }})">
+                <i class="bi bi-journal-text me-1"></i>View Email Delivery History
+              </button>
+            </div>
+            <div id="emailLogsContainer_{{ t.id }}" style="display:none;" class="mt-2"></div>
+          </div>
+
+          <div class="modal-footer d-flex justify-content-between">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-primary btn-sm" onclick="submitCredentialForm(event, this.form, {{ t.id }}, 'save')">
+                <i class="bi bi-clock-history me-1"></i>Save &amp; Schedule
+              </button>
+              <button type="button" class="btn btn-warning btn-sm" onclick="if(confirm('Send credentials to all registered team captains via SMTP email right now?')) { submitCredentialForm(event, this.form, {{ t.id }}, 'send_now'); }">
+                <i class="bi bi-send-fill me-1"></i>Broadcast Now
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
 </body>
 </html>

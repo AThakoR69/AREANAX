@@ -24,8 +24,8 @@
           <span class="text-muted small">Upload .xlsx / .csv match scores with automated point calculation</span>
         </div>
         <div>
-          <a href="{{ url_for('excel.download_template') }}" class="btn btn-cyber-outline btn-sm">
-            <i class="bi bi-download me-1"></i>Download Blank Score Template
+          <a href="{{ url_for('excel.download_template', tournament_id=selected_tourney_id) }}" id="downloadTemplateBtn" class="btn btn-cyber-cyan btn-sm">
+            <i class="bi bi-download me-1"></i>Download Blank Excel Template
           </a>
         </div>
       </div>
@@ -42,15 +42,21 @@
         {% endif %}
       {% endwith %}
 
+      {% if not preview_mode %}
       <div class="row justify-content-center">
         <div class="col-lg-8">
           <div class="glass-panel p-4 p-md-5 glass-panel-glow-cyan">
-            <h5 class="brand-font text-white mb-3"><i class="bi bi-file-earmark-excel text-green me-2"></i>Upload Match Results Spreadsheet</h5>
-            <p class="text-muted small mb-4">
-              The spreadsheet must contain columns: <code>Team Name</code>, <code>Rank</code>, and <code>Kills</code>. The Pandas engine will compute placement and kill points according to official BGMI tournament standards.
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="brand-font text-white mb-0"><i class="bi bi-file-earmark-excel text-green me-2"></i>Upload Match Results Spreadsheet</h5>
+              <a href="{{ url_for('ocr.upload_ocr', tournament_id=selected_tourney_id) }}" class="btn btn-cyber-outline btn-sm">
+                <i class="bi bi-camera me-1"></i>Switch to OCR Importer
+              </a>
+            </div>
+            <p class="text-secondary small mb-4">
+              Upload completed match scores (.xlsx, .xls, .csv). The system reads <strong>Rank, Team Name, Team Kills, and Player 1–4 Damage</strong>, allows you to review an editable preview table sorted in ascending order of Rank, and saves verified scores to the live scoreboard.
             </p>
 
-            <form method="POST" action="{{ url_for('excel.upload_scores') }}" enctype="multipart/form-data">
+            <form method="POST" action="{{ url_for('excel.upload_scores') }}" enctype="multipart/form-data" onsubmit="handleExcelSubmit(this)">
               <div class="row g-3">
                 <div class="col-md-6">
                   <label class="form-label text-cyan sub-font">Select Tournament *</label>
@@ -79,17 +85,252 @@
               </div>
 
               <div class="mt-4">
-                <button type="submit" class="btn btn-cyber-cyan py-3 px-4 w-100">
-                  <i class="bi bi-cloud-arrow-up-fill me-2"></i>Process Excel & Update Live Standings
+                <button type="submit" id="uploadSubmitBtn" class="btn btn-cyber-cyan py-3 px-4 w-100">
+                  <i class="bi bi-cloud-arrow-up-fill me-2"></i>Process Excel &amp; Preview Standings
                 </button>
               </div>
             </form>
+
+            <div class="mt-4 p-3 rounded" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+              <span class="text-cyan fw-bold small d-block mb-1"><i class="bi bi-info-circle me-1"></i>Excel Column Requirements:</span>
+              <p class="text-secondary small mb-0">
+                Template headers (15 columns): <code>Rank</code>, <code>Team Name</code>, <code>Team Kills</code>, <code>Player 1</code>, <code>Player 1 Kills</code>, <code>Player 1 Damage</code>, <code>Player 2</code>, <code>Player 2 Kills</code>, <code>Player 2 Damage</code>, <code>Player 3</code>, <code>Player 3 Kills</code>, <code>Player 3 Damage</code>, <code>Player 4</code>, <code>Player 4 Kills</code>, <code>Player 4 Damage</code>.<br>
+                <em>(Teams and player names are dynamically populated from tournament registrations. Backward compatibility with 11-column templates and the 'danage' typo is fully preserved.)</em>
+              </p>
+            </div>
           </div>
         </div>
       </div>
+      {% else %}
+      <!-- Excel Preview & Verification Table -->
+      <div class="glass-panel p-4 glass-panel-glow-purple">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <h5 class="brand-font mb-1 text-white"><i class="bi bi-eye-fill text-cyan me-2"></i>Excel Verification &amp; Edit Table</h5>
+            <span class="text-secondary small">
+              Verify recognized team ranks, kills, and individual player stats. Make any manual corrections needed before confirming to the database.
+            </span>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('excel.upload_scores', tournament_id=selected_tourney_id) }}" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-arrow-left me-1"></i>Discard &amp; Upload Again
+            </a>
+            <button type="button" class="btn btn-cyber-outline btn-sm" onclick="addExcelRow()">
+              <i class="bi bi-plus-lg me-1"></i>Add Team Row
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+          <span class="badge bg-primary px-3 py-2">
+            <i class="bi bi-trophy me-1"></i>{{ selected_tournament.title if selected_tournament else 'Tournament #' ~ selected_tourney_id }}
+          </span>
+          <span class="badge bg-elevated border border-subtle text-cyan px-3 py-2">
+            <i class="bi bi-crosshair me-1"></i>Match {{ selected_match.match_number if selected_match else selected_match_id }} ({{ selected_match.map_name if selected_match else 'Map' }})
+          </span>
+        </div>
+
+        {% if preview_errors %}
+          <div class="alert alert-danger small mb-3">
+            <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Validation Errors to Correct:</h6>
+            <ul class="mb-0 ps-3">
+              {% for err in preview_errors %}
+                <li>{{ err }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        {% if preview_warnings %}
+          <div class="alert alert-warning small mb-3">
+            <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-circle-fill me-1"></i>Consistency Warnings:</h6>
+            <ul class="mb-0 ps-3">
+              {% for warn in preview_warnings %}
+                <li>{{ warn }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <datalist id="excelRegTeamsList">
+          {% for rt in registered_teams %}
+            <option value="{{ rt.team_name }}"></option>
+          {% endfor %}
+        </datalist>
+
+        <form method="POST" action="{{ url_for('excel.confirm_scores') }}" onsubmit="handleConfirmSubmit(this)">
+          <input type="hidden" name="tournament_id" value="{{ selected_tourney_id }}">
+          <input type="hidden" name="match_id" value="{{ selected_match_id }}">
+
+          <div class="table-responsive mb-4">
+            <table class="table table-bordered align-middle" style="color:var(--text-primary); border-color:var(--border-subtle);">
+              <thead>
+                <tr class="text-cyan sub-font text-center" style="background:var(--bg-elevated); font-size: 0.78rem;">
+                  <th style="width: 65px;">Rank</th>
+                  <th style="min-width: 150px;">Team Name</th>
+                  <th style="width: 85px;">Team Kills</th>
+                  <th style="width: 105px;" title="Player 1 Name">Player 1</th>
+                  <th style="width: 75px;" title="Player 1 Kills">P1 Kills</th>
+                  <th style="width: 80px;" title="Player 1 Damage">P1 Dmg</th>
+                  <th style="width: 105px;" title="Player 2 Name">Player 2</th>
+                  <th style="width: 75px;" title="Player 2 Kills">P2 Kills</th>
+                  <th style="width: 80px;" title="Player 2 Damage">P2 Dmg</th>
+                  <th style="width: 105px;" title="Player 3 Name">Player 3</th>
+                  <th style="width: 75px;" title="Player 3 Kills">P3 Kills</th>
+                  <th style="width: 80px;" title="Player 3 Damage">P3 Dmg</th>
+                  <th style="width: 105px;" title="Player 4 Name">Player 4</th>
+                  <th style="width: 75px;" title="Player 4 Kills">P4 Kills</th>
+                  <th style="width: 80px;" title="Player 4 Damage">P4 Dmg</th>
+                  <th style="width: 55px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="excel-rows-container">
+                {% for row in preview_rows %}
+                  <tr>
+                    <td>
+                      <input type="number" name="rank[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.rank }}" min="1" required>
+                    </td>
+                    <td>
+                      <div class="input-group input-group-sm">
+                        <input type="text" name="team_name[]" class="form-control cyber-input form-control-sm" value="{{ row.team_name }}" required list="excelRegTeamsList">
+                        {% if registered_teams %}
+                          <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Pick Registered Team"></button>
+                          <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                            <li><h6 class="dropdown-header">Registered Teams</h6></li>
+                            {% for rt in registered_teams %}
+                              <li><a class="dropdown-item small" href="javascript:void(0)" onclick="this.closest('.input-group').querySelector('input').value='{{ rt.team_name }}';">{{ rt.team_name }}</a></li>
+                            {% endfor %}
+                          </ul>
+                        {% endif %}
+                      </div>
+                    </td>
+                    <td>
+                      <input type="number" name="team_kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.team_kills }}" min="0" required>
+                    </td>
+                    <td>
+                      <input type="text" name="p1_name[]" class="form-control cyber-input form-control-sm" value="{{ row.players[0].name if row.players and row.players|length > 0 and row.players[0].name else '' }}" placeholder="Player 1">
+                    </td>
+                    <td>
+                      <input type="number" name="p1_kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.players[0].kills if row.players and row.players|length > 0 and row.players[0].kills is not none else '' }}" placeholder="—" min="0">
+                    </td>
+                    <td>
+                      <input type="number" name="p1_damage[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.players[0].damage if row.players and row.players|length > 0 and row.players[0].damage is not none else '' }}" placeholder="—" min="0">
+                    </td>
+                    <td>
+                      <input type="text" name="p2_name[]" class="form-control cyber-input form-control-sm" value="{{ row.players[1].name if row.players and row.players|length > 1 and row.players[1].name else '' }}" placeholder="Player 2">
+                    </td>
+                    <td>
+                      <input type="number" name="p2_kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.players[1].kills if row.players and row.players|length > 1 and row.players[1].kills is not none else '' }}" placeholder="—" min="0">
+                    </td>
+                    <td>
+                      <input type="number" name="p2_damage[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.players[1].damage if row.players and row.players|length > 1 and row.players[1].damage is not none else '' }}" placeholder="—" min="0">
+                    </td>
+                    <td>
+                      <input type="text" name="p3_name[]" class="form-control cyber-input form-control-sm" value="{{ row.players[2].name if row.players and row.players|length > 2 and row.players[2].name else '' }}" placeholder="Player 3">
+                    </td>
+                    <td>
+                      <input type="number" name="p3_kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.players[2].kills if row.players and row.players|length > 2 and row.players[2].kills is not none else '' }}" placeholder="—" min="0">
+                    </td>
+                    <td>
+                      <input type="number" name="p3_damage[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.players[2].damage if row.players and row.players|length > 2 and row.players[2].damage is not none else '' }}" placeholder="—" min="0">
+                    </td>
+                    <td>
+                      <input type="text" name="p4_name[]" class="form-control cyber-input form-control-sm" value="{{ row.players[3].name if row.players and row.players|length > 3 and row.players[3].name else '' }}" placeholder="Player 4">
+                    </td>
+                    <td>
+                      <input type="number" name="p4_kills[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.players[3].kills if row.players and row.players|length > 3 and row.players[3].kills is not none else '' }}" placeholder="—" min="0">
+                    </td>
+                    <td>
+                      <input type="number" name="p4_damage[]" class="form-control cyber-input text-center form-control-sm" value="{{ row.players[3].damage if row.players and row.players|length > 3 and row.players[3].damage is not none else '' }}" placeholder="—" min="0">
+                    </td>
+                    <td class="text-center">
+                      <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()" title="Remove row">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td><input type="number" name="rank[]" class="form-control cyber-input text-center form-control-sm" value="1" min="1" required></td>
+                    <td><input type="text" name="team_name[]" class="form-control cyber-input form-control-sm" placeholder="Enter Team Name" required></td>
+                    <td><input type="number" name="team_kills[]" class="form-control cyber-input text-center form-control-sm" value="0" min="0" required></td>
+                    <td><input type="text" name="p1_name[]" class="form-control cyber-input form-control-sm" placeholder="Player 1"></td>
+                    <td><input type="number" name="p1_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+                    <td><input type="number" name="p1_damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+                    <td><input type="text" name="p2_name[]" class="form-control cyber-input form-control-sm" placeholder="Player 2"></td>
+                    <td><input type="number" name="p2_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+                    <td><input type="number" name="p2_damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+                    <td><input type="text" name="p3_name[]" class="form-control cyber-input form-control-sm" placeholder="Player 3"></td>
+                    <td><input type="number" name="p3_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+                    <td><input type="number" name="p3_damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+                    <td><input type="text" name="p4_name[]" class="form-control cyber-input form-control-sm" placeholder="Player 4"></td>
+                    <td><input type="number" name="p4_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+                    <td><input type="number" name="p4_damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+                    <td class="text-center"><button type="button" class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('excel.upload_scores', tournament_id=selected_tourney_id) }}" class="btn btn-secondary">
+              <i class="bi bi-x-circle me-1"></i>Discard &amp; Upload Again
+            </a>
+            <button type="submit" id="confirmScoresBtn" class="btn btn-cyber-cyan py-3 px-4">
+              <i class="bi bi-check2-all me-1"></i>Confirm &amp; Save Results to Database
+            </button>
+          </div>
+        </form>
+      </div>
+      {% endif %}
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+  <script>
+    function addExcelRow() {
+      const container = document.getElementById('excel-rows-container');
+      if (!container) return;
+      const rowCount = container.querySelectorAll('tr').length + 1;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="number" name="rank[]" class="form-control cyber-input text-center form-control-sm" value="${rowCount}" min="1" required></td>
+        <td><input type="text" name="team_name[]" class="form-control cyber-input form-control-sm" placeholder="Enter Team Name" required></td>
+        <td><input type="number" name="team_kills[]" class="form-control cyber-input text-center form-control-sm" value="0" min="0" required></td>
+        <td><input type="text" name="p1_name[]" class="form-control cyber-input form-control-sm" placeholder="Player 1"></td>
+        <td><input type="number" name="p1_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+        <td><input type="number" name="p1_damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+        <td><input type="text" name="p2_name[]" class="form-control cyber-input form-control-sm" placeholder="Player 2"></td>
+        <td><input type="number" name="p2_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+        <td><input type="number" name="p2_damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+        <td><input type="text" name="p3_name[]" class="form-control cyber-input form-control-sm" placeholder="Player 3"></td>
+        <td><input type="number" name="p3_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+        <td><input type="number" name="p3_damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+        <td><input type="text" name="p4_name[]" class="form-control cyber-input form-control-sm" placeholder="Player 4"></td>
+        <td><input type="number" name="p4_kills[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+        <td><input type="number" name="p4_damage[]" class="form-control cyber-input text-center form-control-sm" placeholder="—" min="0"></td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()"><i class="bi bi-trash"></i></button></td>
+      `;
+      container.appendChild(tr);
+    }
+
+    function handleExcelSubmit(form) {
+      const btn = form.querySelector('#uploadSubmitBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing Spreadsheet...';
+      }
+    }
+
+    function handleConfirmSubmit(form) {
+      const btn = form.querySelector('#confirmScoresBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving to Database...';
+      }
+    }
+  </script>
 </body>
 </html>
